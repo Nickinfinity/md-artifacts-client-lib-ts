@@ -1,0 +1,12 @@
+dist
+node_modules
+.vscode-test/
+*.tgz
+.claude/
+.claude-flow/
+.mcp.json
+.vscode/
+.DS_Store
+
+# Local-only planning docs, never committed
+/docs/
