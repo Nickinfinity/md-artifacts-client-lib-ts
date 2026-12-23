@@ -1,9 +1,10 @@
 import * as assert from 'node:assert';
 import { PassThrough } from 'node:stream';
 import { mock } from 'node:test';
-import { EngineRequestError, type EngineErrorData } from '../../src/core/contracts/request-error.js';
+import type { EngineErrorData } from '../../src/core/contracts/request-error.js';
 import { MAX_LINE_BYTES, MAX_REPLY_CHARS, NdjsonSession, REQUEST_TIMEOUT_MS } from '../../src/core/engine/ndjson-session.js';
 import { MemoryLog } from '../support/memory-log.js';
+import { Rejection } from '../support/rejection.js';
 
 /**
  * A session over a `PassThrough` pair, with what it wrote, logged and reported.
@@ -79,28 +80,6 @@ class SessionRig {
 	}
 }
 
-/**
- * The code a request rejects with.
- *
- * @param call - The request.
- * @returns The code, or why there is none.
- * @example
- * await codeOf(rig.call());
- */
-const codeOf = (call: Promise<unknown>): Promise<string> =>
-	call.then(() => 'resolved', (error: unknown) => error instanceof EngineRequestError ? error.data.code : 'foreign error');
-
-/**
- * The data a request rejects with.
- *
- * @param call - The request.
- * @returns The data, or `undefined`.
- * @example
- * await dataOf(rig.call());
- */
-const dataOf = (call: Promise<unknown>): Promise<EngineErrorData | undefined> =>
-	call.then(() => undefined, (error: unknown) => error instanceof EngineRequestError ? error.data : undefined);
-
 suite('NdjsonSession replies', () => {
 	test('match by id, out of order', async () => {
 		const rig = new SessionRig();
@@ -142,7 +121,7 @@ suite('NdjsonSession replies', () => {
 		const rig = new SessionRig();
 		const call = rig.call();
 		rig.line('{"id":1,"error":{"code":-32000,"data":{"code":"file.conflict","params":{"path":"a.md"}}}}');
-		assert.deepStrictEqual(await dataOf(call), { code: 'file.conflict', params: { path: 'a.md' } });
+		assert.deepStrictEqual(await Rejection.data(call), { code: 'file.conflict', params: { path: 'a.md' } });
 	});
 
 	test('bad error.data rejects that request only', async () => {
@@ -151,7 +130,7 @@ suite('NdjsonSession replies', () => {
 			const call = rig.call(), other = rig.call();
 			rig.line(`{"id":1,"error":${error}}`);
 			rig.line('{"id":2,"result":2}');
-			assert.strictEqual(await codeOf(call), 'client.protocol');
+			assert.strictEqual(await Rejection.code(call), 'client.protocol');
 			assert.strictEqual(await other, 2);
 			assert.deepStrictEqual(rig.fatals, []);
 		}
@@ -171,12 +150,12 @@ suite('NdjsonSession death', () => {
 		const rig = new SessionRig();
 		const a = rig.call(), b = rig.call();
 		rig.line('not json s3cret');
-		assert.deepStrictEqual([await codeOf(a), await codeOf(b)], ['client.protocol', 'client.protocol']);
+		assert.deepStrictEqual([await Rejection.code(a), await Rejection.code(b)], ['client.protocol', 'client.protocol']);
 		assert.deepStrictEqual(rig.fatals, [{ code: 'client.protocol', params: {} }]);
 		assert.strictEqual(rig.log.lines.length, 1);
 		assert.ok(!rig.log.lines.join().includes('s3cret'));
 		const before = rig.written;
-		assert.strictEqual(await codeOf(rig.call()), 'client.closed');
+		assert.strictEqual(await Rejection.code(rig.call()), 'client.closed');
 		await rig.settle();
 		assert.strictEqual(rig.written, before);
 	});
@@ -199,7 +178,7 @@ suite('NdjsonSession death', () => {
 			const rig = new SessionRig();
 			const call = rig.call();
 			rig.stdout.write(bytes);
-			assert.strictEqual(await codeOf(call), 'client.protocol');
+			assert.strictEqual(await Rejection.code(call), 'client.protocol');
 			assert.strictEqual(rig.fatals.length, 1);
 			assert.strictEqual(rig.log.lines.length, 1);
 			assert.ok(!rig.log.lines.join().includes('s3cret'));
@@ -214,7 +193,7 @@ suite('NdjsonSession death', () => {
 		rig.session.onFatal(() => {
 			order.push('first');
 			before = rig.written;
-			inside = codeOf(rig.call());
+			inside = Rejection.code(rig.call());
 		});
 		rig.session.onFatal(() => order.push('second'));
 		const call = rig.call().catch(() => order.push('caller'));
@@ -239,7 +218,7 @@ suite('NdjsonSession death', () => {
 			const rig = new SessionRig();
 			const call = rig.call();
 			die(rig);
-			assert.strictEqual(await codeOf(call), 'client.exited');
+			assert.strictEqual(await Rejection.code(call), 'client.exited');
 			await rig.settle();
 			assert.deepStrictEqual(rig.fatals, [{ code: 'client.exited', params: {} }]);
 			assert.deepStrictEqual(rig.log.lines, []);
@@ -248,7 +227,7 @@ suite('NdjsonSession death', () => {
 
 	test('a reply that arrives after stdin fails still resolves', async () => {
 		const rig = new SessionRig();
-		const call = codeOf(rig.call());
+		const call = Rejection.code(rig.call());
 		rig.stdin.on('error', () => {});
 		rig.stdin.destroy(new Error('EPIPE'));
 		await rig.settle();
@@ -262,14 +241,14 @@ suite('NdjsonSession death', () => {
 		const call = rig.call();
 		rig.session.close();
 		rig.session.close();
-		assert.strictEqual(await codeOf(call), 'client.closed');
+		assert.strictEqual(await Rejection.code(call), 'client.closed');
 		assert.ok(rig.stdin.writableEnded);
 		rig.line('x');
 		rig.stdout.end();
 		await rig.settle();
 		assert.deepStrictEqual(rig.fatals, []);
 		assert.deepStrictEqual(rig.log.lines, []);
-		assert.strictEqual(await codeOf(rig.call()), 'client.closed');
+		assert.strictEqual(await Rejection.code(rig.call()), 'client.closed');
 	});
 
 	const deaths: Readonly<Record<string, (rig: SessionRig) => void>> = {
@@ -279,7 +258,7 @@ suite('NdjsonSession death', () => {
 	for (const [name, die] of Object.entries(deaths)) {
 		test(`${name} clears every pending timer`, async () => {
 			const rig = new SessionRig();
-			const calls = [codeOf(rig.call()), codeOf(rig.call())];
+			const calls = [Rejection.code(rig.call()), Rejection.code(rig.call())];
 			const clear = mock.method(globalThis, 'clearTimeout');
 			try {
 				die(rig);
@@ -299,7 +278,7 @@ suite('NdjsonSession death', () => {
 			answered.line('{"id":1,"result":"ok"}');
 			assert.strictEqual(await ok, 'ok');
 			const rig = new SessionRig();
-			const call = codeOf(rig.call());
+			const call = Rejection.code(rig.call());
 			mock.timers.tick(REQUEST_TIMEOUT_MS - 1);
 			assert.deepStrictEqual(rig.fatals, []);
 			mock.timers.tick(1);
@@ -330,7 +309,7 @@ suite('NdjsonSession refusals before sending', () => {
 		const rig = new SessionRig();
 		let call: Promise<unknown> | undefined;
 		assert.doesNotThrow(() => { call = rig.call(params); });
-		assert.deepStrictEqual(await dataOf(call ?? Promise.resolve()), data);
+		assert.deepStrictEqual(await Rejection.data(call ?? Promise.resolve()), data);
 		await rig.settle();
 		assert.strictEqual(rig.written, '');
 		const next = rig.call();
@@ -341,7 +320,7 @@ suite('NdjsonSession refusals before sending', () => {
 
 	test('a request of exactly MAX_LINE_BYTES is sent', async () => {
 		const rig = new SessionRig();
-		const call = codeOf(rig.call({ big: 'x'.repeat(MAX_LINE_BYTES - overhead) }));
+		const call = Rejection.code(rig.call({ big: 'x'.repeat(MAX_LINE_BYTES - overhead) }));
 		await rig.settle();
 		assert.strictEqual(Buffer.byteLength(rig.written), MAX_LINE_BYTES + 1);
 		rig.session.close();

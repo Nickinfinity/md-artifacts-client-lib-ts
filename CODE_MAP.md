@@ -12,6 +12,7 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 |---|---|
 | start the `mda` process, or change how it is found | `NodeProcessSpawner`, `SettingStep`, `PathStep` |
 | change how requests and replies travel | `NdjsonSession` |
+| change what happens when the engine crashes or restarts | `EngineSupervisor` and its states |
 | change which engine versions are accepted | `HandshakeCheck` |
 | follow a change of the CLI's wire | `src/core/engine/ops.ts`, then the adapter in `gateways/` or `features/` |
 | handle a path inside the vault | `VaultPath` |
@@ -28,7 +29,7 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `src/core/vault/` | Paths and note references inside a vault | started |
 | `src/core/language/` | Language names, fences and file extensions | done |
 | `src/core/shape/` | Shape checks on untrusted values; internal | done |
-| `src/core/engine/` | The process, the session and the wire types; internal | started |
+| `src/core/engine/` | The process, the session, the supervisor and the wire types; internal | done |
 | `src/core/gateways/` | One adapter per shared contract; internal | planned |
 | `src/core/features/<name>/` | Opt-in parts, one entry point each | planned |
 | `src/core/client/` | `MdaClient` and its factory | planned |
@@ -73,6 +74,17 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | Name | File | Does |
 |---|---|---|
 | `EngineClient` | `engine-client.ts` | The one door to the engine: sends a request |
+| `EngineSupervisor` | `engine-supervisor.ts` | Keeps one engine alive over crashes, restarts and the end |
+| `EngineContext` | `engine-states.ts` | What a state may ask of the supervisor |
+| `EngineState` | `engine-states.ts` | What a request does in the current phase |
+| `StoppedState` | `engine-states.ts` | No engine: a request starts one |
+| `WaitingState` | `engine-states.ts` | Base of the two states in which requests wait |
+| `StartingState` | `engine-states.ts` | Requests wait for the handshake |
+| `ReadyState` | `engine-states.ts` | Requests go to the session |
+| `RestartingState` | `engine-states.ts` | The next request waits, then starts a new engine |
+| `DeadState` | `engine-states.ts` | Every request gets the final error, until a restart |
+| `ClosedState` | `engine-states.ts` | Every request gets `client.closed`, for good |
+| `TracingEngineClient` | `tracing-engine-client.ts` | Logs the method and duration of each request |
 | `NdjsonSession` | `ndjson-session.ts` | Turns lines into requests and replies |
 | `LineSplitter` | `line-splitter.ts` | Cuts a text stream into lines |
 | `HandshakeCheck` | `handshake-check.ts` | Accepts or refuses the engine's first reply |
@@ -115,7 +127,6 @@ Names may still change. A class moves up to [What exists](#what-exists) in the c
 
 | Folder | Classes | Will do |
 |---|---|---|
-| `src/core/engine/` | `EngineSupervisor` with its states, `TracingEngineClient` | Keep one engine alive over crashes; log each request |
 | `src/core/client/` | `MdaClient`, `MdaClientFactory` | All a consumer holds, and what builds it |
 | `src/core/gateways/` | `EngineVaultGateway`, `EngineTypesGateway`, `EngineArtifactGateway` | Translate the shared contracts: vault, types, notes |
 | `src/core/features/` | `VariablesFeature`, `RenderingFeature`, `IndexFeature`, later `LeetCodeFeature` | One opt-in contract each, with its adapter |

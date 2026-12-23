@@ -25,8 +25,8 @@ host code every extension needs.
 **Where things are:** [`CODE_MAP.md`](CODE_MAP.md) lists the folders, what they hold and the classes
 in them. Look there before you search the tree or add a class.
 
-**Status:** the design guards, the session and the process adapter exist. The supervisor, gateways,
-features, `MdaClient` and `src/vscode/` arrive next. Trust the tree over this file.
+**Status:** the design guards, the session, the process adapter and the supervisor exist. The
+gateways, features, `MdaClient` and `src/vscode/` arrive next. Trust the tree over this file.
 
 ## Commands
 

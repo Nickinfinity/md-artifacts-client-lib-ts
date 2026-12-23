@@ -78,15 +78,33 @@ export class HandshakeCheck {
 	}
 
 	/**
-	 * Says whether the version can be read.
+	 * Translates a rejected `initialize`. The engine's own codes stop here: none of them passes on.
+	 *
+	 * @param error - What the request rejected with, untrusted.
+	 * @returns `client.incompatible` for a version the engine refused, with `protocol` when the
+	 * engine named its own; `client.protocol` for anything else.
+	 * @example
+	 * throw check.refusal(error);
+	 */
+	refusal(error: unknown): EngineRequestError {
+		if (!(error instanceof EngineRequestError) || error.data.code !== 'protocol.version_mismatch') {
+			return EngineRequestError.client('client.protocol');
+		}
+		const { params } = error.data;
+		return EngineRequestError.client('client.incompatible', Object.hasOwn(params, 'server') ? { protocol: params['server'] } : {});
+	}
+
+	/**
+	 * Says whether the version can be read. `engine` goes into the log, so it may not hold a line break.
 	 *
 	 * @param value - The reply.
-	 * @returns `true` when `protocol` and `engine` are strings.
+	 * @returns `true` when `protocol` is a string and `engine` a short version text.
 	 * @example
 	 * this.isHeader(null); // false
 	 */
 	private isHeader(value: unknown): value is Header {
-		return ShapeGuard.isRecord(value) && ShapeGuard.isText(value['protocol']) && ShapeGuard.isText(value['engine']);
+		return ShapeGuard.isRecord(value) && ShapeGuard.isText(value['protocol'])
+			&& ShapeGuard.isText(value['engine']) && /^[\w.+-]{1,64}$/.test(value['engine']);
 	}
 
 	/**
@@ -97,7 +115,7 @@ export class HandshakeCheck {
 	 * this.requireVersion({ protocol: '2.4', engine: '0.14.0' });
 	 */
 	private requireVersion({ protocol, engine }: Header): void {
-		const parts = /^(\d+)\.(\d+)$/.exec(protocol);
+		const parts = /^(\d{1,9})\.(\d{1,9})$/.exec(protocol);
 		if (!parts || Number(parts[1]) !== this.requirement.major || Number(parts[2]) < this.requirement.minMinor) {
 			throw EngineRequestError.client('client.incompatible', { engine, protocol });
 		}

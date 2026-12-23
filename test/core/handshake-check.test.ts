@@ -1,6 +1,6 @@
 import * as assert from 'node:assert';
 import { HandshakeCheck, REQUIRED_PROTOCOL } from '../../src/core/engine/handshake-check.js';
-import type { EngineErrorData } from '../../src/core/contracts/request-error.js';
+import { EngineRequestError, type EngineErrorData } from '../../src/core/contracts/request-error.js';
 import { EngineFixtures } from '../support/engine-fixtures.js';
 
 suite('HandshakeCheck', () => {
@@ -83,5 +83,32 @@ suite('HandshakeCheck', () => {
 		const forger = new HandshakeCheck(REQUIRED_PROTOCOL, [{ type: 'a', dir: 'b:c' }]);
 		const types = [{ ...fixtures.initializeReply().types[0], type: 'a:b', dir: 'c' }];
 		assert.throws(() => forger.accept(reply({ types })), { data: { code: 'client.incompatible', params: { missing: 'a:b:c' } } });
+	});
+
+	test('refuses an engine version that could forge a log line', () => {
+		for (const engine of ['1\ns3cret', '', 'x'.repeat(65)]) {
+			refuses(reply({ engine }), malformed);
+		}
+	});
+
+	test('refuses a version number too long to compare', () => {
+		for (const protocol of ['2.1234567890', '0000000002.4']) {
+			refuses(reply({ protocol }), incompatible(protocol));
+		}
+	});
+
+	test('translates a rejected initialize and passes no engine code on', () => {
+		const mismatch = 'protocol.version_mismatch';
+		const cases: readonly (readonly [unknown, EngineErrorData])[] = [
+			[new EngineRequestError({ code: mismatch, params: { client: '2.4', server: '3.0' } }), { code: 'client.incompatible', params: { protocol: '3.0' } }],
+			[new EngineRequestError({ code: mismatch, params: {} }), { code: 'client.incompatible', params: {} }],
+			[new EngineRequestError({ code: 'client.incompatible', params: { engine: 's3cret' } }), malformed],
+			[new Error('s3cret'), malformed],
+		];
+		for (const [error, data] of cases) {
+			const refusal = check.refusal(error);
+			assert.ok(refusal instanceof EngineRequestError);
+			assert.deepStrictEqual(refusal.data, data);
+		}
 	});
 });
