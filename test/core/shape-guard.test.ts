@@ -1,0 +1,17 @@
+import * as assert from 'node:assert';
+import { ShapeGuard } from '../../src/core/shape/shape-guard.js';
+
+suite('ShapeGuard', () => {
+	test('isRecord refuses null, an array and a scalar', () => {
+		assert.deepStrictEqual([null, undefined, [], 5, {}].map(value => ShapeGuard.isRecord(value)), [false, false, false, false, true]);
+	});
+
+	test('isListOf refuses one bad entry and a value that is no array', () => {
+		const texts = (value: unknown): boolean => ShapeGuard.isListOf(value, ShapeGuard.isText);
+		assert.deepStrictEqual([['a', 1], 'a', { length: 0 }, ['a'], []].map(texts), [false, false, false, true, true]);
+	});
+
+	test('isTextRecord refuses a value that is no string, and an array of strings', () => {
+		assert.deepStrictEqual([{ a: 1 }, ['x'], null, { a: 'x' }, {}].map(value => ShapeGuard.isTextRecord(value)), [false, false, false, true, true]);
+	});
+});

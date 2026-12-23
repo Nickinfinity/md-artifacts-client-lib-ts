@@ -1,13 +1,24 @@
 import * as assert from 'node:assert';
 import * as path from 'node:path';
 import {
-	LayerRule, ModuleStateRule, OneDoorRule, PatternDocRule, RuleReport, type Door, type Layer,
+	DocCommentRule, LayerRule, LooseFunctionRule, ModuleStateRule, OneDoorRule, PatternDocRule, RuleReport, type Door, type Layer,
 } from '../../src/testing/index.js';
 
+/** The folders of `core/` that a consumer may see; the wire stays in the others. */
+const CONTRACT = ['core/contracts/', 'core/vault/', 'core/language/', 'core/kinds/', 'core/write/', 'core/client/'];
 const LAYERS: readonly Layer[] = [
-	{ path: 'core/', mayImport: ['node:', 'core/'] },
-	{ path: 'vscode/', mayImport: ['node:', 'core/', 'vscode/', 'vscode'] },
-	{ path: 'testing/', mayImport: ['node:', 'core/', 'testing/', 'typescript'] },
+	{ path: 'core/index.ts', mayImport: CONTRACT },
+	{ path: 'core/shape/', mayImport: ['core/shape/'] },
+	{ path: 'core/contracts/', mayImport: ['core/contracts/', 'core/vault/'] },
+	{ path: 'core/vault/', mayImport: ['node:', 'core/vault/', 'core/contracts/', 'core/shape/'] },
+	{ path: 'core/language/', mayImport: ['core/language/', 'core/contracts/'] },
+	{ path: 'core/kinds/', mayImport: ['core/kinds/', 'core/contracts/', 'core/shape/'] },
+	{ path: 'core/write/', mayImport: ['core/write/', 'core/contracts/', 'core/vault/'] },
+	{ path: 'core/engine/', mayImport: ['node:', 'core/engine/', 'core/contracts/', 'core/shape/'] },
+	{ path: 'core/gateways/', mayImport: ['core/gateways/', 'core/engine/', 'core/contracts/', 'core/vault/', 'core/shape/'] },
+	{ path: 'core/client/', mayImport: ['core/client/', 'core/contracts/', 'core/kinds/', 'core/gateways/', 'core/engine/'] },
+	{ path: 'vscode/', mayImport: ['node:', 'vscode', 'vscode/', 'core/shape/', ...CONTRACT] },
+	{ path: 'testing/', mayImport: ['node:', 'typescript', 'testing/', 'core/'] },
 ];
 
 const SPAWNER = ['core/engine/node-process-spawner.ts'];
@@ -21,6 +32,8 @@ suite('architecture', () => {
 	test('src/ keeps every design rule, with nothing allowlisted', () => {
 		const report = new RuleReport([
 			new PatternDocRule(),
+			new DocCommentRule(),
+			new LooseFunctionRule(),
 			new LayerRule(LAYERS, 'md-artifacts-client-lib-ts'),
 			new ModuleStateRule(),
 			new OneDoorRule(DOORS),

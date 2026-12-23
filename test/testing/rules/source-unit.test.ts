@@ -50,4 +50,42 @@ suite('SourceUnit', () => {
 		assert.ok(within('app.ts', 'app.ts'));
 		assert.ok(!within('app.tsx', 'app.ts'));
 	});
+
+	test('unwrap strips parentheses, assertions, satisfies and `!`, and nothing else', () => {
+		const inner = (text: string): string => {
+			const unit = new SourceUnit('core/a.ts', text);
+			const [statement] = unit.ast.statements;
+			assert.ok(ts.isExpressionStatement(statement));
+			return unit.unwrap(statement.expression).getText();
+		};
+		assert.strictEqual(inner('((<X>(f as Y)!) satisfies Z);'), 'f');
+		assert.strictEqual(inner('(f(g));'), 'f(g)');
+	});
+});
+
+suite('SourceUnit.docOf', () => {
+	/** Text of the doc comment of every node that `is` accepts. */
+	const docs = (text: string, is: (node: ts.Node) => boolean): (string | undefined)[] => {
+		const unit = new SourceUnit('core/a.ts', text);
+		return [...unit.nodes()].filter(is).map(node => ts.getTextOfJSDocComment(unit.docOf(node)?.comment));
+	};
+	const cases: readonly [string, string, (node: ts.Node) => boolean, (string | undefined)[]][] = [
+		['two in a row: the later', '/** 1 */\n/** 2 */\nfunction f() {}', ts.isFunctionDeclaration, ['2']],
+		['value and statement: the value\'s', '/** s */\nconst x =\n/** v */\nclass {};', ts.isClassExpression, ['v']],
+		['class expression without its own: the statement\'s', '/** s */\nconst x = class {};', ts.isClassExpression, ['s']],
+		['second variable of a statement: none', '/** s */\nconst a = () => 1, b = () => 2;', ts.isVariableDeclaration, ['s', undefined]],
+		['class expression in the second variable: the statement\'s', '/** s */\nconst a = 1, b = class {};', ts.isClassExpression, ['s']],
+		['overloads: each its own', '/** 1 */\nfunction f(): void;\n/** 2 */\nfunction f(a: string): void;\nfunction f() {}', ts.isFunctionDeclaration, ['1', '2', undefined]],
+		['accessors: each its own', 'class A {\n/** g */\nget x() { return 1; }\n/** s */\nset x(v) {}\n}', ts.isAccessor, ['g', 's']],
+		['object literal member: its own', 'const o = {\n/** m */\nm() {} };', ts.isMethodDeclaration, ['m']],
+		['class in parentheses: none', '/** s */\nconst x = (class {});', ts.isClassExpression, [undefined]],
+		['class under `as`: none', '/** s */\nconst x = class {} as X;', ts.isClassExpression, [undefined]],
+		['class in a call: none', '/** s */\nconst x = f(class {});', ts.isClassExpression, [undefined]],
+		['after `{` on the same line: none', 'class A { /** d */ m() {} }', ts.isMethodDeclaration, [undefined]],
+		['after `export`: none', 'export /** d */ class A {}', ts.isClassDeclaration, [undefined]],
+		['after a decorator: none', '@d /** d */ class A {}', ts.isClassDeclaration, [undefined]],
+	];
+	for (const [name, text, is, expected] of cases) {
+		test(name, () => assert.deepStrictEqual(docs(text, is), expected));
+	}
 });

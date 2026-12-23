@@ -34,7 +34,7 @@ export class PatternDocRule implements SourceRule {
 	check(unit: SourceUnit): readonly RuleViolation[] {
 		return [...unit.nodes()]
 			.filter(node => ts.isClassLike(node) || ts.isInterfaceDeclaration(node))
-			.filter(node => !this.namesPattern(node, unit.ast))
+			.filter(node => !this.namesPattern(unit, node))
 			.map(node => ({
 				rule: this.name,
 				path: unit.path,
@@ -46,17 +46,16 @@ export class PatternDocRule implements SourceRule {
 	/**
 	 * Says whether a declaration's own doc comment has a pattern line.
 	 *
+	 * @param unit - The file that holds it.
 	 * @param node - A class or an interface.
-	 * @param file - The file that holds it.
 	 * @returns `false` without a doc comment, or without such a line.
 	 * @example
 	 * // /** Pattern: Facade *\/ class A {}  → true
-	 * this.namesPattern(node, unit.ast);
+	 * this.namesPattern(unit, node);
 	 */
-	private namesPattern(node: ts.Node, file: ts.SourceFile): boolean {
-		// The raw text, because `comment` loses a line that follows a tag. The first doc is the
-		// nearest one: a class expression without its own takes its variable statement's.
-		const doc = ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc);
-		return doc?.getText(file).split('\n').some(line => PATTERN_LINE.test(line.replace(MARKERS, '').trim())) ?? false;
+	private namesPattern(unit: SourceUnit, node: ts.Node): boolean {
+		// The raw text, because `comment` loses a line that follows a tag.
+		const doc = unit.docOf(node);
+		return doc?.getText(unit.ast).split('\n').some(line => PATTERN_LINE.test(line.replace(MARKERS, '').trim())) ?? false;
 	}
 }

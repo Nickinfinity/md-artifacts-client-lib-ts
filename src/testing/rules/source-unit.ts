@@ -58,6 +58,34 @@ export class SourceUnit {
 	}
 
 	/**
+	 * The doc comment nearest to a declaration. A class expression without its own takes the one of
+	 * its variable statement. TypeScript attaches none that follows `{` on the same line.
+	 *
+	 * @param node - A declaration of this file's tree.
+	 * @returns The comment, or `undefined`.
+	 * @example
+	 * unit.docOf(unit.ast.statements[0])?.comment;
+	 */
+	docOf(node: ts.Node): ts.JSDoc | undefined {
+		return ts.getJSDocCommentsAndTags(node).find(ts.isJSDoc);
+	}
+
+	/**
+	 * Removes parentheses, type assertions, `satisfies` and `!` around an expression.
+	 *
+	 * @param node - The expression as written.
+	 * @returns The innermost expression.
+	 * @example
+	 * // ([] as string[])  → []
+	 * unit.unwrap(node);
+	 */
+	unwrap(node: ts.Expression): ts.Expression {
+		const wraps = ts.isParenthesizedExpression(node) || ts.isAssertionExpression(node)
+			|| ts.isSatisfiesExpression(node) || ts.isNonNullExpression(node);
+		return wraps ? this.unwrap(node.expression) : node;
+	}
+
+	/**
 	 * Every import, in each form TypeScript has. Read from the tree, because
 	 * `ts.preProcessFile` loses imports that follow a regex literal with a quote in it.
 	 *

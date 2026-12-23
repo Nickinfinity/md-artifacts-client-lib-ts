@@ -1,0 +1,10 @@
+{
+  "expect": {
+    "fileName": "\u65e5\u672c",
+    "ok": true
+  },
+  "params": {
+    "title": "\u65e5\u672c",
+    "type": "Snippet"
+  }
+}
