@@ -15,10 +15,14 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | change what happens when the engine crashes or restarts | `EngineSupervisor` and its states |
 | change which engine versions are accepted | `HandshakeCheck` |
 | follow a change of the CLI's wire | `src/core/engine/ops.ts`, then the adapter in `gateways/` or `features/` |
+| read or write a note | `ArtifactGateway`, its adapter `EngineArtifactGateway` |
+| ask what an artifact type can do | `KindCatalog` |
+| add an opt-in contract | a folder in `src/core/features/`, as `indexes/` does it |
 | handle a path inside the vault | `VaultPath` |
 | check an untrusted value | `ShapeGuard` |
 | map a fence, language id or file extension | `LanguageCatalog` |
-| test without the engine | `FakeEngineProcess` |
+| test an adapter without the engine | `FakeEngineClient` |
+| test the session without the engine | `FakeEngineProcess` |
 | add a design rule | a `SourceRule` in `src/testing/rules/` |
 
 ## Folders
@@ -26,14 +30,14 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | Folder | Holds | State |
 |---|---|---|
 | `src/core/contracts/` | What a consumer may depend on: interfaces, domain types, errors | started |
-| `src/core/vault/` | Paths and note references inside a vault | started |
+| `src/core/vault/` | Paths and note references inside a vault | done |
 | `src/core/language/` | Language names, fences and file extensions | done |
 | `src/core/shape/` | Shape checks on untrusted values; internal | done |
 | `src/core/engine/` | The process, the session, the supervisor and the wire types; internal | done |
-| `src/core/gateways/` | One adapter per shared contract; internal | planned |
-| `src/core/features/<name>/` | Opt-in parts, one entry point each | planned |
-| `src/core/client/` | `MdaClient` and its factory | planned |
-| `src/core/kinds/` | Facts of each artifact type | planned |
+| `src/core/gateways/` | One adapter per shared contract; internal | done |
+| `src/core/features/<name>/` | Opt-in parts, one entry point each | started |
+| `src/core/client/` | `MdaClient` and its factory | done |
+| `src/core/kinds/` | Facts of each artifact type | done |
 | `src/core/write/` | Writes guarded against conflicts | planned |
 | `src/vscode/` | VS Code side: commands, webviews, prompts, log, watcher | planned |
 | `src/testing/` | Test doubles that consumers may use | started |
@@ -50,12 +54,18 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 |---|---|---|
 | `EngineRequestError` | `request-error.ts` | The only error a request rejects with: a code and its params |
 | `LogSink` | `log-sink.ts` | Port: receives one log line |
+| `VaultGateway` | `vault-gateway.ts` | Contract: which vault is selected |
+| `TypesGateway` | `types-gateway.ts` | Contract: which artifact types the vault uses |
+| `ArtifactGateway` | `artifact-gateway.ts` | Contract: list, read, create, update, patch and delete notes |
+| `RequestPort` | `request-port.ts` | Port: sends one request for a feature's adapter |
+| `Feature` | `feature.ts` | Builds one opt-in contract |
 
 ### `src/core/vault/`
 
 | Name | File | Does |
 |---|---|---|
 | `VaultPath` | `vault-path.ts` | A path contained in its vault |
+| `NoteRef` | `note-ref.ts` | A note in the state last read: its path and hash |
 
 ### `src/core/language/`
 
@@ -101,11 +111,52 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `Clock` | `clock.ts` | Port: tells the time and waits |
 | `SystemClock` | `system-clock.ts` | The time of this machine |
 
+### `src/core/gateways/`
+
+| Name | File | Does |
+|---|---|---|
+| `ReplyGuard` | `reply-guard.ts` | Sends the requests of one adapter and refuses a reply of another shape |
+| `WireShape` | `wire-shape.ts` | Checks the wire shapes that several adapters read |
+| `NoteTranslator` | `note-translator.ts` | Translates the parts of a note that several adapters share |
+| `EngineVaultGateway` | `engine-vault-gateway.ts` | Adapter of `VaultGateway` |
+| `EngineTypesGateway` | `engine-types-gateway.ts` | Adapter of `TypesGateway` |
+| `EngineArtifactGateway` | `engine-artifact-gateway.ts` | Adapter of `ArtifactGateway` |
+
+### `src/core/kinds/`
+
+| Name | File | Does |
+|---|---|---|
+| `KindCatalog` | `kind-catalog.ts` | The facts of each artifact type, without naming one |
+
+### `src/core/client/`
+
+| Name | File | Does |
+|---|---|---|
+| `MdaClient` | `mda-client.ts` | All a consumer holds |
+| `EngineMdaClient` | `engine-mda-client.ts` | That client over one engine |
+| `MdaClientFactory` | `mda-client-factory.ts` | Builds a client from plain settings |
+
+### `src/core/features/`
+
+| Name | File | Does |
+|---|---|---|
+| `VariablesGateway` | `variables/variables-gateway.ts` | Contract: variables files and their sets |
+| `EngineVariablesGateway` | `variables/engine-variables-gateway.ts` | Its adapter |
+| `VariablesFeature` | `variables/variables-feature.ts` | Adds it to a client |
+| `RenderGateway` | `rendering/rendering-gateway.ts` | Contract: a note as its final text or file |
+| `EngineRenderGateway` | `rendering/engine-render-gateway.ts` | Its adapter |
+| `RenderingFeature` | `rendering/rendering-feature.ts` | Adds it to a client |
+| `IndexGateway` | `indexes/indexes-gateway.ts` | Contract: the steps of an index note |
+| `EngineIndexGateway` | `indexes/engine-index-gateway.ts` | Its adapter |
+| `IndexFeature` | `indexes/index-feature.ts` | Adds it to a client |
+
 ### `src/testing/`
 
 | Name | File | Does |
 |---|---|---|
 | `FakeEngineProcess` | `fake-engine-process.ts` | An engine in memory that speaks the wire |
+| `FakeEngineClient` | `fake-engine-client.ts` | Answers requests from a table, for the test of an adapter |
+| `EngineContractSuite` | `engine-contract-suite.ts` | One set of checks for any client, over every artifact type |
 
 ### `src/testing/rules/`
 
@@ -127,10 +178,7 @@ Names may still change. A class moves up to [What exists](#what-exists) in the c
 
 | Folder | Classes | Will do |
 |---|---|---|
-| `src/core/client/` | `MdaClient`, `MdaClientFactory` | All a consumer holds, and what builds it |
-| `src/core/gateways/` | `EngineVaultGateway`, `EngineTypesGateway`, `EngineArtifactGateway` | Translate the shared contracts: vault, types, notes |
-| `src/core/features/` | `VariablesFeature`, `RenderingFeature`, `IndexFeature`, later `LeetCodeFeature` | One opt-in contract each, with its adapter |
-| `src/core/kinds/` | `KindCatalog` | Answer what an artifact type can do, without naming one |
+| `src/core/features/` | `LeetCodeFeature` | The opt-in contract of the LeetCode extension, with its adapter |
 | `src/core/write/` | `GuardedWrite`, `GuardedCreate` | Ask the user when the file changed on disk |
 | `src/vscode/` | `CommandRegistry`, `ErrorPresenter`, `MessageCatalog`, `VaultWatcher`, `WebviewSurface`, `MessageRouter`, `ExtensionApp` | Commands, error texts, file watching, webviews, start-up |
-| `src/testing/` | `FakeEngineClient`, `FakeMdaClient`, `EngineContractSuite` | Doubles for adapters and consumers; one set of checks for the fake and the real engine |
+| `src/testing/` | `FakeMdaClient` | A client in memory, for the tests of a consumer |

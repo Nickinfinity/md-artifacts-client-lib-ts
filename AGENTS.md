@@ -25,8 +25,9 @@ host code every extension needs.
 **Where things are:** [`CODE_MAP.md`](CODE_MAP.md) lists the folders, what they hold and the classes
 in them. Look there before you search the tree or add a class.
 
-**Status:** the design guards, the session, the process adapter and the supervisor exist. The
-gateways, features, `MdaClient` and `src/vscode/` arrive next. Trust the tree over this file.
+**Status:** the engine client, the gateways, `MdaClient` and the features `variables`, `rendering` and
+`indexes` exist. The write flow, the feature `leetcode` and `src/vscode/` arrive next. Trust the tree
+over this file.
 
 ## Commands
 
@@ -39,8 +40,8 @@ npm run test:host     # vscode/ suite in the extension test host
 rm -rf dist && npm test && npx tsc --noEmit   # the gate
 ```
 
-`rm -rf dist` is required: `tsc` leaves the output of deleted tests behind. Once the gateways exist,
-the gate runs with `MDA_BIN` set to the pinned engine; see [Tests](#tests--tdd-mocks-and-the-real-cli).
+`rm -rf dist` is required: `tsc` leaves the output of deleted tests behind. The gate
+runs with `MDA_BIN` set to the pinned engine; see [Tests](#tests--tdd-mocks-and-the-real-cli).
 
 ## Layers
 
@@ -135,8 +136,8 @@ The failing test comes first and fails for the right reason. An adapter has thre
 - The contract suite runs a session for **every** type the engine lists, and names none of them.
 - A session runs when `MDA_BIN` holds the path of the binary. A missing one skips with a loud line, and
   a skip makes the gate of a wave red. A set but wrong path fails.
-- A session points `HOME` and the XDG variables into its temporary folder: the engine keeps its own
-  configuration outside the vault.
+- A session points `MDA_CONFIG_DIR`, `HOME` and the XDG variables into its temporary folder: the engine
+  keeps its own configuration outside the vault.
 
 ## Branching and pull requests
 

@@ -20,4 +20,7 @@ suite('ShapeGuard', () => {
 		assert.deepStrictEqual(bad.map(value => ShapeGuard.isErrorData(value)), bad.map(() => false));
 		assert.strictEqual(ShapeGuard.isErrorData({ code: 'x.y', params: {} }), true);
 	});
+	test('isFlag refuses what only looks like one', () => {
+		assert.deepStrictEqual([true, false, 0, '', 'true', undefined].map(value => ShapeGuard.isFlag(value)), [true, true, false, false, false, false]);
+	});
 });

@@ -1,4 +1,6 @@
 export type { InitializeResult } from '../core/engine/ops.js';
+export { EngineContractSuite } from './engine-contract-suite.js';
+export { FakeEngineClient } from './fake-engine-client.js';
 export { FakeEngineProcess, type FakeHandler, type FakeReply, type ReceivedRequest } from './fake-engine-process.js';
 export { DocCommentRule } from './rules/doc-comment-rule.js';
 export { LayerRule, type Layer } from './rules/layer-rule.js';

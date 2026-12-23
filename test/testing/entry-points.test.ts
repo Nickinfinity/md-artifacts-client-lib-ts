@@ -1,4 +1,6 @@
 import * as assert from 'node:assert';
+import { execFileSync } from 'node:child_process';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as core from 'md-artifacts-client-lib-ts/core';
 import * as testing from 'md-artifacts-client-lib-ts/testing';
@@ -9,6 +11,23 @@ suite('entry points', () => {
 		assert.ok(Object.hasOwn(core, 'VaultPath'));
 		assert.ok(Object.hasOwn(testing, 'FakeEngineProcess'));
 		assert.strictEqual(typeof testing.RuleReport, 'function');
+	});
+
+	const features = fs.readdirSync(path.resolve('src/core/features'));
+	for (const name of features) {
+		test(`feature ${name} loads by package name and shows no wire type`, () => {
+			const loaded = require(`md-artifacts-client-lib-ts/features/${name}`) as Record<string, unknown>;
+			assert.deepStrictEqual(Object.keys(loaded).length, 1);
+			const reached = new DeclarationGraph(path.resolve('dist/src')).reachedFrom(`core/features/${name}/index.d.ts`);
+			assert.deepStrictEqual(reached.filter(file => /^core\/(?:engine|gateways|shape)\//.test(file)), []);
+		});
+	}
+
+	test('core loads no file of a feature', () => {
+		const script = "require('md-artifacts-client-lib-ts/core'); console.log(JSON.stringify(Object.keys(require.cache)))";
+		const files = JSON.parse(execFileSync(process.execPath, ['-e', script], { encoding: 'utf8' })) as string[];
+		assert.ok(files.some(file => file.endsWith(path.join('core', 'index.js'))));
+		assert.deepStrictEqual(files.filter(file => file.includes(path.join('core', 'features'))), []);
 	});
 
 	// `testing/` is left out: it shows the wire on purpose.

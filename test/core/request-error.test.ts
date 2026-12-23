@@ -12,4 +12,9 @@ suite('EngineRequestError', () => {
 		assert.deepStrictEqual(EngineRequestError.client('client.closed').data, { code: 'client.closed', params: {} });
 		assert.deepStrictEqual(EngineRequestError.client('client.exited', { code: '1' }).data.params, { code: '1' });
 	});
+
+	test('param reads own params only', () => {
+		const error = new EngineRequestError({ code: 'file.exists', params: { actual: 'h' } });
+		assert.deepStrictEqual([error.param('actual'), error.param('path'), error.param('constructor')], ['h', undefined, undefined]);
+	});
 });

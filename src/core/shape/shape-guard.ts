@@ -46,6 +46,18 @@ export class ShapeGuard {
 	}
 
 	/**
+	 * Says whether a value is `true` or `false`.
+	 *
+	 * @param value - Anything.
+	 * @returns `false` for `0`, `''` and `undefined`.
+	 * @example
+	 * ShapeGuard.isFlag('true'); // false
+	 */
+	static isFlag(value: unknown): value is boolean {
+		return typeof value === 'boolean';
+	}
+
+	/**
 	 * Says whether a value is an object of strings, as the params of an engine error are.
 	 *
 	 * @param value - Anything.

@@ -16,7 +16,8 @@ export interface EngineErrorData { readonly code: string; readonly params: Reado
  */
 export type ClientErrorCode =
 	| 'client.not_found' | 'client.invalid_path' | 'client.incompatible' | 'client.exited'
-	| 'client.timeout' | 'client.protocol' | 'client.unavailable' | 'client.closed';
+	| 'client.timeout' | 'client.protocol' | 'client.unavailable' | 'client.closed'
+	| 'client.unknown_type';
 
 /**
  * The only error a request rejects with. `message` is the code.
@@ -50,5 +51,17 @@ export class EngineRequestError extends Error {
 	 */
 	static client(code: ClientErrorCode, params: Readonly<Record<string, string>> = {}): EngineRequestError {
 		return new EngineRequestError({ code, params });
+	}
+
+	/**
+	 * Reads one param. Params are untrusted: a key can be missing, or be a name that every object has.
+	 *
+	 * @param name - The key.
+	 * @returns Its text, or `undefined` when the error does not carry it.
+	 * @example
+	 * error.param('actual');
+	 */
+	param(name: string): string | undefined {
+		return Object.hasOwn(this.data.params, name) ? this.data.params[name] : undefined;
 	}
 }
