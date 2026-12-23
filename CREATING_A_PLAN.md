@@ -93,8 +93,8 @@ it passes review on types, and it fails inside the consumer.
 > the `mda` engine (`mda serve`, NDJSON JSON-RPC 2.0 over stdio) and the shared host code of every
 > MD Artifacts extension. You ship no feature: a mistake here breaks two products at once.
 >
-> Three layers, one direction: `core/` imports Node only · `vscode/` imports `core/` and `vscode`
-> · `testing/` imports `core/`. Held knowledge, each item having cost someone a day:
+> Three layers, one direction: `core/` imports Node only · `vscode/` imports `core/`, Node and
+> `vscode` · `testing/` imports `core/`, Node and `typescript`. Held knowledge, each item having cost someone a day:
 >
 > - **The public API is what the `exports` map reaches.** Removing or changing it is breaking; a
 >   name nobody imports is dead weight. A class moves in when a second consumer needs it.
@@ -137,8 +137,8 @@ it passes review on types, and it fails inside the consumer.
 >   constants and are passed in. Small role interfaces, constructor injection from one
 >   Composition Root, no Service Locator, no module-level mutable state. An interface
 >   with one implementation is correct when the map names it as a seam (port, strategy,
->   proxy subject). Every class and interface doc says `Pattern: <name> (<role>)`;
->   plain data says `Value Object` or `DTO`.
+>   proxy subject). Every class and interface doc says `Pattern: <name>`, with
+>   ` (<role>)` where the pattern has one; plain data says `Value Object` or `DTO`.
 > - **KISS / ponytail — inside a class's body only.** The smallest correct body for the
 >   class the map names: no option nobody passes, no config for a constant, no
 >   hand-written stdlib. They never shrink, merge or skip a class. **This overrides the
@@ -513,7 +513,7 @@ the plan adds, changes or deletes has one row:
 - **Pattern** names a real role. Plain data is `Value Object` or `DTO`. A pattern that does not
   describe what the class does is a defect, not decoration.
 - The same line goes into the code: every class and interface doc says
-  `Pattern: <name> (<role>)`. A guard test enforces it; a plan for a repo without that guard adds
+  `Pattern: <name>`, with ` (<role>)` where the pattern has one. A guard test enforces it; a plan for a repo without that guard adds
   it in its first wave.
 - **The map changes only in the plan, by the authoring session or the orchestrator**, with a row
   in the decisions table. A class in the code and not in the map, or the reverse, is a finding.
@@ -892,7 +892,7 @@ Before any agent is dispatched, the plan must satisfy:
       owners, and every "none" names the search behind it.
 - [ ] The classes follow SOLID: constructor injection from one Composition Root, no Service
       Locator, no module-level mutable state.
-- [ ] A guard test checks the `Pattern: <name> (<role>)` line of every class and interface, or
+- [ ] A guard test checks the `Pattern: <name>` line (role optional) of every class and interface, or
       the plan's first wave adds it.
 - [ ] Everything a class replaces is deleted by a named task, in the commit that lands the class.
 - [ ] Every task has all seven fields from §5.

@@ -3,4 +3,10 @@
 Shared TypeScript package of the MD Artifacts VS Code extensions: the client of the `mda` engine
 and the host code the extensions have in common.
 
-No code yet. See [`AGENTS.md`](AGENTS.md) for the design and the working rules.
+| Entry point | Holds |
+|---|---|
+| `md-artifacts-client-lib-ts/core` | Engine client, on plain Node (not written yet) |
+| `md-artifacts-client-lib-ts/vscode` | VS Code adapters (not written yet) |
+| `md-artifacts-client-lib-ts/testing` | Design rules as tests; needs `typescript` 6 |
+
+See [`AGENTS.md`](AGENTS.md) for the design, the commands and the working rules.

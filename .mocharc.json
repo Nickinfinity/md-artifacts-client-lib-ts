@@ -1,0 +1,4 @@
+{
+  "ui": "tdd",
+  "spec": ["dist/test/{core,testing}/**/*.test.js"]
+}

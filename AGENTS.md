@@ -14,15 +14,32 @@ host code every extension needs.
 | `md-artifacts-snippets_and_tools-vscode` | First consumer, and the source of most code here |
 | `md-artifacts-leetcode-vscode` | Second consumer |
 
-**Status:** guides only. The code arrives through the first plan. Trust the tree over this file.
+**Status:** the skeleton and the design guards exist; the engine client arrives next. Trust the tree
+over this file.
+
+## Commands
+
+```bash
+pnpm install          # also compiles (`prepare`)
+npm run compile       # tsc to dist/
+npm run lint          # eslint on src/; a warning fails
+npm run test:node     # core/ and testing/ suites on plain Node
+npm run test:host     # vscode/ suite in the extension test host
+rm -rf dist && npm test && npx tsc --noEmit   # the gate
+```
+
+`rm -rf dist` is required: `tsc` leaves the output of deleted tests behind.
 
 ## Layers
 
 | Layer | May import | Holds |
 |---|---|---|
 | `src/core/` | Node only, never `vscode` | Engine client, gateways, ports, value objects |
-| `src/vscode/` | `core/` and `vscode` | Host adapters: commands, webviews, prompts, watchers |
-| `src/testing/` | `core/` | Fake engine, recorded replies, contract suites |
+| `src/vscode/` | `core/`, Node and `vscode` | Host adapters: commands, webviews, prompts, watchers |
+| `src/testing/` | `core/`, Node and `typescript` | Design rules, fake engine, recorded replies, contract suites |
+
+`test/testing/architecture.test.ts` checks this table and the design rules below on `src/`. Fix a
+violation; never allowlist it.
 
 - Each layer has one `index.ts`, reached through the package's `exports` map. **What it exports is
   the public API**; everything else is internal.
@@ -52,8 +69,8 @@ feature/<slug>  ──PR──▶  develop  ──PR──▶  main
 - **DRY comes first.** One owner per behaviour. Search `src/` before adding a class; extend an
   existing owner if there is one.
 - **Behaviour lives in classes** behind small role interfaces, each playing a named design
-  pattern. Every class and interface doc says `Pattern: <name> (<role>)`; plain data says
-  `Value Object` or `DTO`.
+  pattern. Every class and interface doc has a line `Pattern: <name>`, with ` (<role>)` where the
+  pattern has one; plain data says `Value Object` or `DTO`.
 - **Constructor injection.** The consumer's Composition Root builds the objects. No Service
   Locator, no module-level mutable state.
 - **Constant tables stay constants** and are passed in.
