@@ -14,6 +14,8 @@ host code every extension needs.
 | `md-artifacts-snippets_and_tools-vscode` | First consumer, and the source of most code here |
 | `md-artifacts-leetcode-vscode` | Second consumer |
 
+**Style:** OOP and design patterns in everything; see [Design rules](#design-rules--dry-oop-solid-design-patterns).
+
 **Status:** the skeleton and the design guards exist; the engine client arrives next. Trust the tree
 over this file.
 
@@ -65,6 +67,12 @@ feature/<slug>  ──PR──▶  develop  ──PR──▶  main
   `Extensions_Plugins/MDArtifacts/md-artifacts-client-lib-ts`.
 
 ## Design rules — DRY, OOP, SOLID, design patterns
+
+**This codebase is heavily object-oriented, everywhere**: all three layers, test doubles and shared
+test helpers included. Every behaviour lives in a class that plays a named design pattern. The
+purpose is reuse (DRY) and abstraction: callers depend on the interface wherever the class map names
+one, and a second use extends or composes an existing class instead of copying it. A loose exported
+function that holds behaviour is a defect, even when it is shorter.
 
 - **DRY comes first.** One owner per behaviour. Search `src/` before adding a class; extend an
   existing owner if there is one.
