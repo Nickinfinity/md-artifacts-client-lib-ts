@@ -134,13 +134,86 @@ A check lives **inside** the class that does the dangerous thing, never in a rem
 
 ## Code style
 
-- A `.ts` file stays under ~400 lines and a function under ~50. One class per file, except a small
-  family behind one interface.
-- Every exported function, class and interface has a doc comment: description, `@param`,
-  `@returns`, `@example`, and the `Pattern:` line for classes and interfaces.
-- Comments explain why, not what.
+The same rules as the Snippets extension, adapted to a library.
+
+### File size and complexity
+
+- A `.ts` file stays under **~400 lines**. Plan a split at ~500; past 700, split before adding.
+- A function stays under **~50 lines**, with a cognitive complexity of at most 15 (`S3776`).
+- A class owns **one concern**. If it needs a `// ── Section X ──` banner to navigate, that section
+  is a class of its own.
+- **One class per file**, named after its responsibility, except a small family behind one
+  interface. A feature gets a folder, not a file.
+- What several classes need is a class of its own, injected into them; never a module-level
+  singleton in a `shared.ts`.
+- Reaching for a file that is already large? A different concern goes to a new class in a sibling
+  file. If a file crosses 400 lines while you finish a feature, propose the split in that PR.
+
+### Doc comments (JSDoc)
+
+- **Every function, method and interface has a JSDoc block**, exported or not, `private` too. It
+  holds a concise description, a `@param` tag per parameter, a `@returns` tag unless it returns
+  nothing, and at least one `@example`. A constructor needs no `@returns`.
+- **Every class and interface doc also has a `Pattern: <name>` line**, with ` (<role>)` where the
+  pattern has one; plain data says `Value Object` or `DTO`. `PatternDocRule` checks it.
+- A method that implements a documented interface method may say `@inheritdoc` instead.
+- A public contract also states its promise: the error codes, as `@throws`, and what never happens.
+
+```ts
+/**
+ * Answers how long to wait before the next start, or that there is none.
+ *
+ * Pattern: Strategy
+ *
+ * @example
+ * const retry = new RetryPolicy(clock);
+ */
+export class RetryPolicy {
+	/**
+	 * Reads the wait from the failures still inside the window. Changes nothing.
+	 *
+	 * @returns The wait in milliseconds, or `'stop'`.
+	 * @example
+	 * retry.next(); // 1000
+	 */
+	next(): number | 'stop' { … }
+}
+```
+
+### Comments
+
+- Comments explain **why**, not **what**: well-named identifiers already say what the code does.
+- Inside a longer function, inline section comments (`// ── Section name ───`) group the logical
+  blocks.
+- A deliberate simplification carries a `ponytail:` comment with its ceiling and the upgrade path.
+
+### Invariants
+
+- **An invariant stated only in a comment is not an invariant.** One that spans files gets a test,
+  and the comment names it.
+- **A list that enumerates a domain set is derived, or guarded against drift.** A hand copy with a
+  missing entry gives wrong behaviour and no error.
+- **A guard that cannot fail is decoration.** Prove each new one: plant the exact bug, watch it go
+  red, restore.
+- **"Duplicate" is a claim about behaviour, not shape.** Compare the bodies before you merge two.
+- **Client JS of a webview cannot import**: it gets one shared exported snippet, never a copy.
+
+### File organisation
+
+- Folders follow the [layers](#layers) and the [contract sides](#stable-contracts--the-cli-may-change-the-client-api-may-not).
+  Vault rules are the engine's: re-implementing one in TypeScript is a defect.
+- No `vscode` type outside `src/vscode/`: adapt at the edge.
 - Relative imports end in `.js` (`Node16` resolution).
-- A rule that spans files gets a test, not only a comment. Prove a new guard by watching it fail.
+
+### Lint gotchas
+
+ESLint checks import naming, `curly`, `eqeqeq`, `semi` and `no-throw-literal`; any warning fails.
+SonarLint in the IDE reports the `S` rules, and those are fixed, not filed:
+
+- `RegExp.exec(str)`, not `str.match(re)` (`S6594`).
+- `str.startsWith(x)`, not `/^x/.test(str)` (`S6557`).
+- No nested template literals: name the inner expression first (`S4624`).
+- Cognitive complexity of at most 15 per function (`S3776`): extract a method when you get close.
 
 ## Plans
 

@@ -160,7 +160,8 @@ it passes review on types, and it fails inside the consumer.
 >   `sonar-analyze`, `mcp__sonarqube__*`, or the `sonar` CLI: no server, no token,
 >   they cannot run here.
 > - **`AGENTS.md` binds you** — ESLint gotchas, `.js` import suffixes, file ≤ ~400
->   lines, function ≤ ~50, JSDoc with `@param`/`@returns`/`@example`.
+>   lines, function ≤ ~50, JSDoc with `@param`/`@returns`/`@example` on every function,
+>   method and interface, `private` ones too.
 > - **Gate:** `rm -rf dist && npm test && npx tsc --noEmit`. `rm -rf dist` is
 >   required — `tsc` leaves orphaned output that inflates the pass count into a
 >   phantom green. `core/` tests run on plain Node, so an import of `vscode` there
