@@ -151,8 +151,8 @@ The same rules as the Snippets extension, adapted to a library.
 
 ### Doc comments (JSDoc)
 
-- **Every function, method and interface has a JSDoc block**, exported or not, `private` too. It
-  holds a concise description, a `@param` tag per parameter, a `@returns` tag unless it returns
+- **Every function, method, class and interface has a JSDoc block**, exported or not, `private` too.
+  It holds a concise description, a `@param` tag per parameter, a `@returns` tag unless it returns
   nothing, and at least one `@example`. A constructor needs no `@returns`.
 - **Every class and interface doc also has a `Pattern: <name>` line**, with ` (<role>)` where the
   pattern has one; plain data says `Value Object` or `DTO`. `PatternDocRule` checks it.

@@ -35,7 +35,11 @@ export class OneDoorRule implements SourceRule {
 	readonly name = 'one-door';
 
 	/**
+	 * Takes the table of doors.
+	 *
 	 * @param doors - The doors to keep shut.
+	 * @example
+	 * new OneDoorRule([{ kind: 'module', match: 'child_process', owners: ['core/engine/spawner.ts'] }]);
 	 */
 	constructor(private readonly doors: readonly Door[]) {}
 
@@ -55,6 +59,15 @@ export class OneDoorRule implements SourceRule {
 				.map(use => ({ rule: this.name, path: unit.path, line: use.line, subject: use.name })));
 	}
 
+	/**
+	 * Lists what a file names, of one kind.
+	 *
+	 * @param unit - The file to read.
+	 * @param kind - `module` reads imports, `string` reads string literals.
+	 * @returns Each name with its line; computed specifiers are left out.
+	 * @example
+	 * this.uses(new SourceUnit('core/a.ts', "import 'node:fs';"), 'module'); // [{ name: 'fs', line: 1 }]
+	 */
 	private uses(unit: SourceUnit, kind: Door['kind']): { readonly name: string; readonly line: number }[] {
 		if (kind === 'module') {
 			return unit.imports.flatMap(({ specifier, line }) =>
@@ -65,6 +78,15 @@ export class OneDoorRule implements SourceRule {
 			.map(node => ({ name: node.text, line: unit.lineOf(node) }));
 	}
 
+	/**
+	 * Says whether a name is the one a door guards.
+	 *
+	 * @param door - The door; its `kind` and `match` are read.
+	 * @param name - A module name without `node:`, or a string.
+	 * @returns `true` when the name matches.
+	 * @example
+	 * this.opens({ kind: 'module', match: 'node:fs', owners: [] }, 'fs'); // true
+	 */
 	private opens({ kind, match }: Door, name: string): boolean {
 		if (typeof match !== 'string') {
 			// `search`, not `test`: `test` keeps `lastIndex` between calls under the `g` flag.
@@ -73,6 +95,14 @@ export class OneDoorRule implements SourceRule {
 		return name === (kind === 'module' ? this.bare(match) : match);
 	}
 
+	/**
+	 * Drops the `node:` prefix, so that both spellings of a built-in compare equal.
+	 *
+	 * @param module - A module name.
+	 * @returns The name without the prefix.
+	 * @example
+	 * this.bare('node:fs'); // 'fs'
+	 */
 	private bare(module: string): string {
 		return module.startsWith('node:') ? module.slice('node:'.length) : module;
 	}

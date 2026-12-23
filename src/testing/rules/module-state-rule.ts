@@ -38,6 +38,15 @@ export class ModuleStateRule implements SourceRule {
 			.map(node => ({ rule: this.name, path: unit.path, line: unit.lineOf(node), subject: node.name.getText() }));
 	}
 
+	/**
+	 * Says whether a variable is state of its module: `let`, `var`, or a `const` collection.
+	 *
+	 * @param node - Any variable declaration.
+	 * @returns `true` for a mutable variable outside every function.
+	 * @example
+	 * // let count = 0;  → true
+	 * this.isVariableState(node);
+	 */
 	private isVariableState(node: ts.VariableDeclaration): boolean {
 		// A `catch` binding has no declaration list and lives only as long as its block.
 		if (!ts.isVariableDeclarationList(node.parent) || !this.isTopLevel(node)) {
@@ -47,6 +56,15 @@ export class ModuleStateRule implements SourceRule {
 		return !constant || this.isMutableCollection(node);
 	}
 
+	/**
+	 * Says whether a field is static state: not `readonly`, or a `readonly` collection.
+	 *
+	 * @param node - Any property declaration.
+	 * @returns `true` for a mutable static field.
+	 * @example
+	 * // static cache = new Map();  → true
+	 * this.isStaticState(node);
+	 */
 	private isStaticState(node: ts.PropertyDeclaration): boolean {
 		const flags = ts.getCombinedModifierFlags(node);
 		if (!(flags & ts.ModifierFlags.Static)) {
@@ -55,10 +73,28 @@ export class ModuleStateRule implements SourceRule {
 		return !(flags & ts.ModifierFlags.Readonly) || (this.isTopLevel(node) && this.isMutableCollection(node));
 	}
 
+	/**
+	 * Says whether a node runs once per module, not once per call.
+	 *
+	 * @param node - Any node of a parsed file.
+	 * @returns `true` when no function or static block surrounds the node.
+	 * @example
+	 * // function f() { let x; }  → false for `x`
+	 * this.isTopLevel(node);
+	 */
 	private isTopLevel(node: ts.Node): boolean {
 		return !ts.findAncestor(node, at => ts.isFunctionLike(at) || ts.isClassStaticBlockDeclaration(at));
 	}
 
+	/**
+	 * Says whether a binding starts as an empty collection that its type lets others fill.
+	 *
+	 * @param binding - The declaration; its `type` and `initializer` are read.
+	 * @returns `false` without an initializer, or when the type starts with `Readonly`.
+	 * @example
+	 * // const seen: ReadonlySet<string> = new Set();  → false
+	 * this.isMutableCollection(node);
+	 */
 	private isMutableCollection({ type, initializer }: Binding): boolean {
 		const annotation = type?.getText() ?? '';
 		if (!initializer || annotation.startsWith('Readonly') || annotation.startsWith('readonly')) {
@@ -67,11 +103,29 @@ export class ModuleStateRule implements SourceRule {
 		return this.isEmptyCollection(this.unwrap(initializer));
 	}
 
+	/**
+	 * Removes parentheses, type assertions and `satisfies` around an expression.
+	 *
+	 * @param node - The expression as written.
+	 * @returns The innermost expression.
+	 * @example
+	 * // ([] as string[])  → []
+	 * this.unwrap(node);
+	 */
 	private unwrap(node: ts.Expression): ts.Expression {
 		const wraps = ts.isParenthesizedExpression(node) || ts.isAssertionExpression(node) || ts.isSatisfiesExpression(node);
 		return wraps ? this.unwrap(node.expression) : node;
 	}
 
+	/**
+	 * Says whether an expression creates a collection to be filled later.
+	 *
+	 * @param node - An unwrapped expression.
+	 * @returns `true` for `[]`, `{}` and `new` of a known collection class.
+	 * @example
+	 * // new Map()  → true
+	 * this.isEmptyCollection(node);
+	 */
 	private isEmptyCollection(node: ts.Expression): boolean {
 		if (ts.isNewExpression(node)) {
 			return ts.isIdentifier(node.expression) && COLLECTIONS.has(node.expression.text);

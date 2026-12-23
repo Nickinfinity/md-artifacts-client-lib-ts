@@ -13,8 +13,12 @@ export class SourceUnit {
 	private parsed: ts.SourceFile | undefined;
 
 	/**
+	 * Holds one file; nothing is parsed yet.
+	 *
 	 * @param path - POSIX path, relative to the scanned root.
 	 * @param text - The file's content.
+	 * @example
+	 * new SourceUnit('core/a.ts', 'export {};');
 	 */
 	constructor(readonly path: string, readonly text: string) {}
 
@@ -80,6 +84,14 @@ export class SourceUnit {
 		return scopes.some(scope => scope.endsWith('/') ? this.path.startsWith(scope) : this.path === scope);
 	}
 
+	/**
+	 * Yields a node, then everything below it.
+	 *
+	 * @param node - Where to start.
+	 * @returns The nodes, depth first.
+	 * @example
+	 * [...this.walk(this.ast)].length;
+	 */
 	private *walk(node: ts.Node): Generator<ts.Node> {
 		yield node;
 		const children: ts.Node[] = [];
@@ -89,7 +101,15 @@ export class SourceUnit {
 		}
 	}
 
-	/** The node that holds the module name when `node` imports something. */
+	/**
+	 * Finds the node that holds the module name when `node` imports something.
+	 *
+	 * @param node - Any node of the tree.
+	 * @returns The specifier's node; `undefined` when `node` is no import.
+	 * @example
+	 * // import 'vscode';  → the literal 'vscode'
+	 * this.specifierNode(node);
+	 */
 	private specifierNode(node: ts.Node): ts.Node | undefined {
 		if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
 			return node.moduleSpecifier;
@@ -103,6 +123,15 @@ export class SourceUnit {
 		return ts.isCallExpression(node) && this.isImportCall(node) ? node.arguments[0] : undefined;
 	}
 
+	/**
+	 * Says whether a call is `import(…)` or `require(…)`.
+	 *
+	 * @param call - The call; only its `expression` is read.
+	 * @returns `true` for either form.
+	 * @example
+	 * // require('fs')  → true
+	 * this.isImportCall(node);
+	 */
 	private isImportCall({ expression }: ts.CallExpression): boolean {
 		return expression.kind === ts.SyntaxKind.ImportKeyword
 			|| (ts.isIdentifier(expression) && expression.text === 'require');

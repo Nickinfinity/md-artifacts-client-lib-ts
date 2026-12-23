@@ -32,6 +32,8 @@ export class LayerRule implements SourceRule {
 	private readonly layers: readonly Layer[];
 
 	/**
+	 * Takes the table and sorts it, the most specific layer first.
+	 *
 	 * @param layers - The table, in any order.
 	 * @param packageName - This package's own name; `<name>/x` then counts as the folder `x/`.
 	 * @example
@@ -59,6 +61,16 @@ export class LayerRule implements SourceRule {
 			.map(({ specifier, line }) => this.violation(unit, line, specifier ?? '(computed)'));
 	}
 
+	/**
+	 * Says whether a layer may make one import.
+	 *
+	 * @param layer - The importing file's layer; only its `mayImport` is read.
+	 * @param from - Path of the importing file.
+	 * @param specifier - The module name as written.
+	 * @returns `true` when an entry of `mayImport` covers the import.
+	 * @example
+	 * this.allows({ path: 'core/', mayImport: ['node:'] }, 'core/a.ts', 'node:fs'); // true
+	 */
 	private allows({ mayImport }: Layer, from: string, specifier: string): boolean {
 		const target = this.targetPath(from, specifier);
 		if (target !== undefined) {
@@ -71,7 +83,15 @@ export class LayerRule implements SourceRule {
 		return mayImport.some(name => !name.endsWith('/') && (specifier === name || specifier.startsWith(`${name}/`)));
 	}
 
-	/** Where in the scanned root a relative or own-package specifier points; `undefined` for a package. */
+	/**
+	 * Finds where in the scanned root a relative or own-package specifier points.
+	 *
+	 * @param from - Path of the importing file.
+	 * @param specifier - The module name as written.
+	 * @returns The path under the root; `undefined` for another package.
+	 * @example
+	 * this.targetPath('core/a.ts', '../vscode/b.js'); // 'vscode/b.js'
+	 */
 	private targetPath(from: string, specifier: string): string | undefined {
 		if (/^\.\.?(\/|$)/.test(specifier)) {
 			return posix.join(posix.dirname(from), specifier);
@@ -80,6 +100,16 @@ export class LayerRule implements SourceRule {
 		return this.packageName && specifier.startsWith(own) ? specifier.slice(own.length) : undefined;
 	}
 
+	/**
+	 * Builds one entry of this rule.
+	 *
+	 * @param unit - The file at fault; only its `path` is read.
+	 * @param line - Line of the import, starting at 1.
+	 * @param subject - The specifier as written, or the path of an uncovered file.
+	 * @returns The violation.
+	 * @example
+	 * this.violation(unit, 3, 'vscode');
+	 */
 	private violation({ path }: SourceUnit, line: number, subject: string): RuleViolation {
 		return { rule: this.name, path, line, subject };
 	}

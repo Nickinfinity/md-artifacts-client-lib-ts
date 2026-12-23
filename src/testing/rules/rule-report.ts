@@ -18,8 +18,12 @@ const DECLARATION_FILE = /\.d\.[cm]?ts$/;
  */
 export class RuleReport {
 	/**
+	 * Takes the rules, and the violations that are known.
+	 *
 	 * @param rules - The rules to run on each file.
 	 * @param allowlist - Known violations to hide.
+	 * @example
+	 * new RuleReport([new PatternDocRule()], [{ rule: 'pattern-doc', path: 'core/a.ts', subject: 'A' }]);
 	 */
 	constructor(
 		private readonly rules: readonly SourceRule[],
@@ -48,6 +52,15 @@ export class RuleReport {
 		return { scanned, violations: [...visible, ...stale] };
 	}
 
+	/**
+	 * Lists the files that `tsc` would compile under a folder.
+	 *
+	 * @param root - The folder to scan.
+	 * @returns POSIX paths relative to `root`, sorted.
+	 * @throws Error when there is none.
+	 * @example
+	 * this.sourceFiles('src'); // ['core/index.ts', …]
+	 */
 	private sourceFiles(root: string): string[] {
 		const files = fs.readdirSync(root, { recursive: true, encoding: 'utf8' })
 			.filter(file => SOURCE_FILE.test(file) && !DECLARATION_FILE.test(file))
@@ -59,6 +72,15 @@ export class RuleReport {
 		return files;
 	}
 
+	/**
+	 * Says whether an allowlist entry covers a violation. The line is ignored, because it drifts.
+	 *
+	 * @param entry - The allowlist entry.
+	 * @param violation - A violation that was found.
+	 * @returns `true` when rule, path and subject are equal.
+	 * @example
+	 * this.matches(entry, violation);
+	 */
 	private matches(entry: Omit<RuleViolation, 'line'>, violation: RuleViolation): boolean {
 		return entry.rule === violation.rule && entry.path === violation.path && entry.subject === violation.subject;
 	}

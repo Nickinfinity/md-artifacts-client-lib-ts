@@ -43,6 +43,16 @@ export class PatternDocRule implements SourceRule {
 			}));
 	}
 
+	/**
+	 * Says whether a declaration's own doc comment has a pattern line.
+	 *
+	 * @param node - A class or an interface.
+	 * @param file - The file that holds it.
+	 * @returns `false` without a doc comment, or without such a line.
+	 * @example
+	 * // /** Pattern: Facade *\/ class A {}  → true
+	 * this.namesPattern(node, unit.ast);
+	 */
 	private namesPattern(node: ts.Node, file: ts.SourceFile): boolean {
 		// The raw text, because `comment` loses a line that follows a tag. The first doc is the
 		// nearest one: a class expression without its own takes its variable statement's.
