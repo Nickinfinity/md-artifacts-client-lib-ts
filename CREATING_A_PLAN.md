@@ -104,7 +104,9 @@ it passes review on types, and it fails inside the consumer.
 >   the adapters change and the contracts stay. A wire type or op name that a consumer can reach
 >   is a defect.
 > - **Two consumers, two registries.** Never assume the artifact types, settings section, command
->   prefix or texts of one extension: they are constructor parameters.
+>   prefix or texts of one extension: they are constructor parameters. `src/` names no artifact type.
+> - **Shared client, opt-in features.** `./core` holds what both extensions use. What only one uses is
+>   a feature in `core/features/<name>/` with its own entry point; nothing shared imports it.
 > - **`require('vscode')` works only for files under the extension's own folder.** A symlinked
 >   install resolves elsewhere and gets the wrong API: consumers install a real copy.
 > - **`vscode.l10n.t` reads the consuming extension's bundle.** Every literal here must reach that
@@ -787,7 +789,8 @@ rm -rf dist && npm test && npx tsc --noEmit
 
 `npm test` runs compile, lint, the `core/` and `testing/` suites on plain Node, then the
 `vscode/` suite in the extension test host. Tests against the real engine run only with
-`MDA_BIN` set, and say so loudly when skipped; a wave that changes the wire runs them.
+`MDA_BIN` set, and say so loudly when skipped. The orchestrator's gate runs them in every wave that
+has gateways behind it, and a skip makes it red.
 
 `rm -rf dist` is **required**, not hygiene: `tsc` does not delete orphaned
 `dist/*.js`, so a renamed or deleted test keeps running from stale output and
@@ -928,9 +931,11 @@ Before any agent is dispatched, the plan must satisfy:
 - [ ] Every task has all eight fields from §5.
 - [ ] **Every task's `Design` field names the pattern, the abstraction and the reuse** of each class
       it touches, and equals the class map. No behaviour is planned as a loose function.
-- [ ] **Consumers see contracts only.** Every engine feature has a contract in `core/contracts/`, an
-      adapter that implements it and a contract suite. No wire type, op name or protocol version is
-      exported, and the layer table enforces it. Every contract change is listed as added or breaking.
+- [ ] **Shared or feature.** Each new contract says which extensions call it. One that a single
+      extension calls is an opt-in feature, and `src/` names no artifact type.
+- [ ] **Consumers see contracts only.** Every engine feature has a contract in `core/contracts/` or in
+      `core/features/<name>/`, an adapter that implements it and a contract suite. No wire type, op
+      name or protocol version is exported, and the layer table enforces it. Every contract change is listed as added or breaking.
 - [ ] Every wave's tasks own disjoint file sets — **test files and `package.json` included**.
 - [ ] No task depends on a task in its own wave.
 - [ ] The plan names its companion files, declares itself their authority, and contains the
