@@ -16,6 +16,9 @@ host code every extension needs.
 
 **Style:** OOP and design patterns in everything; see [Design rules](#design-rules--dry-oop-solid-design-patterns).
 
+**Purpose:** a library that other programs import. They depend on its contracts, not on the CLI; see
+[Stable contracts](#stable-contracts--the-cli-may-change-the-client-api-may-not).
+
 **Status:** the skeleton and the design guards exist; the engine client arrives next. Trust the tree
 over this file.
 
@@ -49,6 +52,35 @@ violation; never allowlist it.
   parameters.
 - **A class moves in when a second consumer needs it**, not before. The exception is the engine
   client, which belongs here from the start.
+
+## Stable contracts — the CLI may change, the client API may not
+
+This is a library, so its first duty is a clear contract that outlives any engine version.
+
+```
+consumer ──▶ contracts (interfaces, domain types) ◀── adapters ──▶ EngineClient (proxy) ──▶ mda
+             src/core/contracts/                      src/core/gateways/    src/core/engine/
+```
+
+| Folder | Side | Pattern | Rule |
+|---|---|---|---|
+| `src/core/contracts/` | public | interfaces, `Value Object`, `DTO` | Domain words only. Imports nothing from `engine/` or `gateways/` |
+| `src/core/gateways/` | internal | **Adapter** | One per contract. The only place that knows both the contract and the wire |
+| `src/core/engine/` | internal | **Proxy**, State, Decorator, Chain of Responsibility | Process, session, op names and wire types. Never exported by `core/index.ts` |
+| `src/core/client/` | public | **Facade**, **Abstract Factory** | `MdaClient` is all a consumer holds; its factory builds the rest |
+
+- **A CLI change ends in an adapter.** If it would change a contract, first look for a mapping. If
+  there is none, the contract change is a decision with a row in the plan and a major version.
+- **Contracts grow, they do not change**: a new member or type is fine, a renamed, removed or
+  retyped one is breaking.
+- **Every contract states its promise** in its doc comment: what goes in, what comes out, which
+  error codes, and what never happens (for example "never throws").
+- **Every contract has a contract suite** in `testing/`, run against the fake and the real engine.
+- **Other patterns serve the same end**: Strategy for a port the consumer fills in, Decorator for
+  tracing, Template Method for a shared flow, Observer for events, Registry for lookups.
+- One engine major per release: adapters are replaced, never kept side by side.
+
+The layer table of `architecture.test.ts` enforces the folder rules as each folder lands.
 
 ## Branching and pull requests
 
@@ -85,7 +117,8 @@ function that holds behaviour is a defect, even when it is shorter.
 - **The plan's class map is the design** ([`CREATING_A_PLAN.md`](CREATING_A_PLAN.md) §4.1). An
   interface with one implementation is correct when the map names it as a seam.
 - **KISS and `ponytail` apply only inside a class's body**, never to the design.
-- **No old format, no old protocol.** No alias, fallback or compatibility path.
+- **No old format, no old protocol.** No alias, fallback or compatibility path. Stability comes from
+  the contracts, not from speaking two protocols.
 
 ## Security rules
 

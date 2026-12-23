@@ -98,6 +98,11 @@ it passes review on types, and it fails inside the consumer.
 >
 > - **The public API is what the `exports` map reaches.** Removing or changing it is breaking; a
 >   name nobody imports is dead weight. A class moves in when a second consumer needs it.
+> - **Consumers program against contracts, never against the engine.** `core/contracts/` holds the
+>   interfaces and domain types they see. The wire (`core/engine/`) stays inside: an **Adapter**
+>   per contract translates it, and a **Proxy** stands in for the process. When the CLI changes,
+>   the adapters change and the contracts stay. A wire type or op name that a consumer can reach
+>   is a defect.
 > - **Two consumers, two registries.** Never assume the artifact types, settings section, command
 >   prefix or texts of one extension: they are constructor parameters.
 > - **`require('vscode')` works only for files under the extension's own folder.** A symlinked
@@ -441,10 +446,24 @@ never skipped silently.
 The design comes first, then the way it is built: **DRY, then OOP / SOLID / design patterns,
 then TDD, CUPID and DDD**.
 
+> **OOP with design patterns is how this codebase achieves DRY, so it is never optional.** Every
+> behaviour a plan adds or changes lives in a class that plays a named design pattern. The pattern
+> is chosen for the reuse and the abstraction it gives: a second case is a new subclass, strategy,
+> step or decorator, never a copy. **Every task states this in its own definition**, in its
+> `Design` field (§5): a worker sees its task block, not the class map. A task without it is not
+> dispatchable.
+
 - **DRY comes first.** One owner per behaviour and per fact. Before a plan adds a class, table
   or type, it searches this repo and the shared packages for an existing owner and names what it
   found: the owner it extends, or "none". A plan that adds a second owner or a parallel list is
   rejected at review.
+- **Stable contracts: this is a library, and the server behind it will change.** A plan designs the
+  contract first, in domain words, and the adapter second. **Adapter** (contract ⟷ wire) and
+  **Proxy** (stand-in for the process) are the two patterns every engine feature starts from;
+  Facade, Factory, Strategy, Decorator, Observer and Template Method follow where they fit. A
+  contract is checked against every engine version the plan knows of, so that the next protocol
+  changes adapters only. A plan that lets a wire type, an op name or a protocol version reach a
+  consumer is rejected at review.
 - **OOP, SOLID and design patterns.** Behaviour lives in classes behind small role interfaces,
   wired by constructor injection from one Composition Root: no Service Locator, no module-level
   mutable state. Every plan carries a **class map** (§4.1), and that map is the design. An
@@ -533,6 +552,7 @@ largest cause of a worker producing the wrong thing.
 - **Reads:**     <files it needs but must not modify>
 - **Depends on:** <task ids, or `none`>
 - **Classes:**   <its class map rows (§4.1): name, pattern, what each reuses or replaces; or `none`>
+- **Design:**    <per class: its pattern and role, its side (contract / adapter / proxy / internal / host), the interface callers depend on, what it takes through the constructor, and the existing owner it extends, composes or replaces (DRY); or `none — touches no class`>
 - **Test first:** <test file + the first assertion that must fail>
 - **Done when:**  <observable condition — a passing assertion, not "implemented">
 - **Gate:**       <the gate command, plus any extra check>
@@ -546,6 +566,13 @@ Optional, and required whenever the task touches existing code:
 
 **Sizing:** one task ≈ one class, or one small family behind one interface, plus its test. A
 task that lists four owned source files is two tasks, unless they are one such family. A task nobody can verify from `Done when` alone is under-specified.
+
+**`Design` repeats the class map on purpose.** It is the one part of the map the worker reads, so
+it is copied from the rows of §4.1 and changes with them. It answers four questions: which
+pattern, what is abstracted behind it, what is reused instead of written again, and what happens to
+its callers when the CLI changes (for a contract the answer must be "nothing"). "Uses OOP" or
+"follows DRY" answers none of them and is rejected. This holds for orchestrator hunks that add a
+class, for test doubles and for shared test helpers too.
 
 **Write the task for a cold reader.** The worker is a fresh Sonnet subagent (§2) with no
 memory of the plan's authoring, no idea which of the repo's five path-checking functions is
@@ -646,7 +673,9 @@ it.
 of the wave's `Definition of done` have no task delivering it?); ambiguity (quote the sentence,
 give both readings, say which is meant); **the class map** (every row has a task and every task's
 `Classes` are rows; one responsibility each; no behaviour with two owners; the pattern fits what
-the class does; no dependency cycle; everything replaced is deleted by a named task); **claims about the tree** — every signature, path,
+the class does; no dependency cycle; everything replaced is deleted by a named task; every task's
+`Design` field names pattern, abstraction and reuse, says on which side of the contract each class
+is, and equals its rows; no wire type or op name reaches a consumer); **claims about the tree** — every signature, path,
 line number and quoted assertion verified against the actual repository, because *a `Test
 first` assertion that cannot compile is a plan bug, not a worker's problem*; tautological
 tests; disjointness across the wave including test files, fixtures, goldens and `package.json`;
@@ -895,7 +924,12 @@ Before any agent is dispatched, the plan must satisfy:
 - [ ] A guard test checks the `Pattern: <name>` line (role optional) of every class and interface, or
       the plan's first wave adds it.
 - [ ] Everything a class replaces is deleted by a named task, in the commit that lands the class.
-- [ ] Every task has all seven fields from §5.
+- [ ] Every task has all eight fields from §5.
+- [ ] **Every task's `Design` field names the pattern, the abstraction and the reuse** of each class
+      it touches, and equals the class map. No behaviour is planned as a loose function.
+- [ ] **Consumers see contracts only.** Every engine feature has a contract in `core/contracts/`, an
+      adapter that implements it and a contract suite. No wire type, op name or protocol version is
+      exported, and the layer table enforces it. Every contract change is listed as added or breaking.
 - [ ] Every wave's tasks own disjoint file sets — **test files and `package.json` included**.
 - [ ] No task depends on a task in its own wave.
 - [ ] The plan names its companion files, declares itself their authority, and contains the
