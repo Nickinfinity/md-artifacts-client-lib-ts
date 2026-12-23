@@ -56,4 +56,16 @@ export class ShapeGuard {
 	static isTextRecord(value: unknown): value is Readonly<Record<string, string>> {
 		return ShapeGuard.isRecord(value) && Object.values(value).every(ShapeGuard.isText);
 	}
+
+	/**
+	 * Says whether a value is the data of an engine error: a code with string params.
+	 *
+	 * @param value - Anything.
+	 * @returns `true` when both fields have their type; the code itself may be unknown.
+	 * @example
+	 * ShapeGuard.isErrorData({ code: 'file.not_found', params: { path: 'a.md' } }); // true
+	 */
+	static isErrorData(value: unknown): value is { readonly code: string; readonly params: Readonly<Record<string, string>> } {
+		return ShapeGuard.isRecord(value) && ShapeGuard.isText(value['code']) && ShapeGuard.isTextRecord(value['params']);
+	}
 }

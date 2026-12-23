@@ -14,4 +14,10 @@ suite('ShapeGuard', () => {
 	test('isTextRecord refuses a value that is no string, and an array of strings', () => {
 		assert.deepStrictEqual([{ a: 1 }, ['x'], null, { a: 'x' }, {}].map(value => ShapeGuard.isTextRecord(value)), [false, false, false, true, true]);
 	});
+
+	test('isErrorData refuses a missing or bad code or params', () => {
+		const bad = [null, { code: 'x.y' }, { code: 'x.y', params: [] }, { code: 'x.y', params: { a: 1 } }, { code: 5, params: {} }, { params: {} }];
+		assert.deepStrictEqual(bad.map(value => ShapeGuard.isErrorData(value)), bad.map(() => false));
+		assert.strictEqual(ShapeGuard.isErrorData({ code: 'x.y', params: {} }), true);
+	});
 });

@@ -27,7 +27,8 @@ export interface EngineProcess extends EngineStreams {
 	kill(): void;
 	/**
 	 * Registers a listener for the one death of this process. Listeners add up. Each is called once per
-	 * process, even when `error` and `exit` both fire.
+	 * process, even when `error` and `exit` both fire. A listener added after the death is not called:
+	 * register in the same tick as `spawn`.
 	 *
 	 * @param handler - Receives the exit code; `null` when a signal or a spawn error ended it.
 	 * @example

@@ -23,9 +23,10 @@ const LAYERS: readonly Layer[] = [
 
 const SPAWNER = ['core/engine/node-process-spawner.ts'];
 const DOORS: readonly Door[] = [
-	{ kind: 'module', match: /^(?:child_process|cluster)$/, owners: SPAWNER },
-	// The names as strings too: `process.getBuiltinModule('child_process')` is not an import.
-	{ kind: 'string', match: /^(?:node:)?(?:child_process|cluster)$/, owners: SPAWNER },
+	{ kind: 'module', match: /^(?:child_process|cluster|process_wrap|spawn_sync)$/, owners: SPAWNER },
+	// The names as strings too: `process.getBuiltinModule('child_process')` is not an import, and
+	// neither is `process.binding('spawn_sync')`.
+	{ kind: 'string', match: /^(?:node:)?(?:child_process|cluster|process_wrap|spawn_sync)$/, owners: SPAWNER },
 ];
 
 suite('architecture', () => {
