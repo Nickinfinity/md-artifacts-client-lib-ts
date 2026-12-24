@@ -7,12 +7,19 @@ import { EngineFixtures } from '../support/engine-fixtures.js';
 import { MemoryLog } from '../support/memory-log.js';
 
 const fixtures = new EngineFixtures();
-const cases = fixtures.opCases();
+/** One of each kind of reply. The gateway tests play the recorded cases of their own ops. */
+const KINDS: Readonly<Record<string, string>> = {
+	'a result, not ASCII': 'artifact.create/w4_ok_unicode',
+	'control characters': 'render.text/escape_c1_csi',
+	'an error with params': 'artifact.create/w4_dir_not_nfc',
+	'an error without params': 'artifact.read/not_found',
+};
 
-suite('engine op cases through NdjsonSession', () => {
-	test('case count is pinned', () => assert.strictEqual(cases.length, 476));
-	for (const c of cases) {
-		test(`${c.method}/${c.name}`, async () => {
+suite('recorded replies through NdjsonSession', () => {
+	for (const [kind, id] of Object.entries(KINDS)) {
+		test(`${kind}: ${id}`, async () => {
+			const c = fixtures.opCases().find(({ method, name }) => `${method}/${name}` === id);
+			assert.ok(c);
 			const fake = new FakeEngineProcess(fixtures.initializeReply());
 			const session = new NdjsonSession(fake, new MemoryLog(), 5000);
 			await session.initialize(fixtures.initializeReply().protocol);

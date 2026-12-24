@@ -155,12 +155,12 @@ export class EngineVariablesGateway implements VariablesGateway {
 	 * other request too.
 	 *
 	 * @param fits - Whether the value has a wire shape.
-	 * @throws {EngineRequestError} `client.protocol` when it has not.
+	 * @throws {EngineRequestError} `protocol.parse_error` when it has not: the engine says so of a line that is too deep.
 	 * @example
 	 * EngineVariablesGateway.refuseUnless(WireShape.isValue(value));
 	 */
 	private static refuseUnless(fits: boolean): void {
-		if (!fits) { throw EngineRequestError.client('client.protocol'); }
+		if (!fits) { throw new EngineRequestError({ code: 'protocol.parse_error', params: {} }); }
 	}
 
 	/**

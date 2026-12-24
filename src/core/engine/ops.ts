@@ -248,7 +248,6 @@ type VarsEdit<T> = P<{ path: string; expectedHash: string } & T>;
  * type R = EngineOps['artifact.read']['result']; // EngineArtifact
  */
 export interface EngineOps {
-	'system.version':  { params: P<object>; result: { engine: string; protocol: string } };
 	'config.get':      { params: P<object>; result: { vault?: string; source: 'flag' | 'default' | 'none'; configDir?: string; defaultError?: EngineErrorData } };
 	'vault.inspect':   { params: P<{ path: string }>; result: { path: string; isObsidianVault: boolean; dirs: readonly { type: string; dir: string; state: 'present' | 'missing' | 'blocked' }[]; missingDefaults: readonly string[] } };
 	'vault.select':    { params: P<{ path: string; createDefaults?: boolean }>; result: { path: string; created: readonly string[] } };
@@ -280,7 +279,6 @@ export interface EngineOps {
 	'vars.var.rename': { params: VarsEdit<{ subset?: SubsetRef; name: string; newName: string }>; result: WriteResult };
 	'vars.var.set':    { params: VarsEdit<{ subset?: SubsetRef; name: string; value: VksValue }>; result: WriteResult };
 	'vars.var.delete': { params: VarsEdit<{ subset?: SubsetRef; name: string }>; result: WriteResult };
-	'varsets.match':   { params: P<{ path: string; block?: number }>; result: { artifactVars: readonly string[]; paths: readonly string[]; matches: readonly { pathIndex: number; subset: SubsetRef; label: string; score: number; matchRatio: number; tagMatches: number; matchedVars: readonly string[]; extraVars: readonly string[] }[] } };
 	/** `oldValue` / `newValue` are `""` when absent. */
 	'varsets.apply':   { params: P<{ path: string; subset?: SubsetRef; values?: Values }>; result: { values: Values; changes: readonly { name: string; oldValue: VksValue; newValue: VksValue; action: 'filled' | 'overridden' | 'kept' }[] } };
 	'varsets.save':    { params: P<{ title: string; description?: string; tags?: readonly string[]; values?: Values; dir?: string }>; result: WriteResult };
@@ -306,9 +304,17 @@ export type EngineParams<M extends EngineMethod> = EngineOps[M]['params'];
  * Result type for method `M`.
  *
  * @example
- * let r: EngineResult<'system.version'>; // { engine, protocol }
+ * let r: EngineResult<'vars.list'>; // { files }
  */
 export type EngineResult<M extends EngineMethod> = EngineOps[M]['result'];
+
+/**
+ * An entry of `types` as it arrives: only its name is judged by the handshake, the rest by `KindCatalog`.
+ *
+ * @example
+ * const row: TypeRow = { type: 'Invented', dir: 5 };
+ */
+export type TypeRow = { readonly type: string } & { readonly [Field in keyof TypeInfo]?: unknown };
 
 /**
  * The `initialize` handshake reply.
@@ -318,4 +324,4 @@ export type EngineResult<M extends EngineMethod> = EngineOps[M]['result'];
  * @example
  * const info: InitializeResult = { protocol: '2.4', engine: '0.14.0', types: [] };
  */
-export interface InitializeResult { readonly protocol: string; readonly engine: string; readonly types: readonly TypeInfo[] }
+export interface InitializeResult { readonly protocol: string; readonly engine: string; readonly types: readonly TypeRow[] }

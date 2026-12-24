@@ -4,7 +4,7 @@ import type { TypesGateway } from '../contracts/types-gateway.js';
 import type { VaultGateway } from '../contracts/vault-gateway.js';
 import type { EngineClient } from '../engine/engine-client.js';
 import type { EngineSupervisor } from '../engine/engine-supervisor.js';
-import type { TypeInfo } from '../engine/ops.js';
+import type { TypeRow } from '../engine/ops.js';
 import { EngineArtifactGateway } from '../gateways/engine-artifact-gateway.js';
 import { EngineTypesGateway } from '../gateways/engine-types-gateway.js';
 import { EngineVaultGateway } from '../gateways/engine-vault-gateway.js';
@@ -68,7 +68,7 @@ export class EngineMdaClient implements MdaClient {
 	 * @example
 	 * info.types.map(entry => this.row(entry));
 	 */
-	private row({ type, dir, contexts, defaultEnabled, writesFile, outputNameKey, multiBlock, language }: TypeInfo): KindRow {
+	private row({ type, dir, contexts, defaultEnabled, writesFile, outputNameKey, multiBlock, language }: TypeRow): KindRow {
 		return {
 			type, dir, contexts, defaultEnabled, writesFile, multiBlock,
 			content: language === undefined ? 'variables' : 'code',

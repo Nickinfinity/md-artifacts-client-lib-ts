@@ -35,7 +35,8 @@ export interface ArtifactGateway {
 	 *
 	 * @param path - Vault-relative POSIX path.
 	 * @returns The note with the reference its next write needs.
-	 * @throws {EngineRequestError} `path.not_found`, `file.too_large`.
+	 * @throws {EngineRequestError} `path.not_found`, `file.too_large`; `client.protocol` when this client does
+	 * not understand the facts of the note's type.
 	 * @example
 	 * const { ref, blocks } = await client.artifacts.read('Notes/a.md');
 	 */

@@ -133,7 +133,7 @@ suite('EngineRenderGateway', () => {
 				for (const [name, call] of Object.entries(sends)) {
 					const engine = new FakeEngineClient();
 					const at = `${name} ${shape} ${levels}`;
-					assert.strictEqual(await Rejection.code(call(new EngineRenderGateway(engine))), 'client.protocol', at);
+					assert.strictEqual(await Rejection.code(call(new EngineRenderGateway(engine))), 'protocol.parse_error', at);
 					assert.strictEqual(engine.received.length, 0, at);
 				}
 			}
@@ -192,6 +192,15 @@ suite('EngineRenderGateway session', () => {
 		assert.strictEqual(escaped.containsEscape, true);
 		const open = await gateway.text('<VK-b>', {});
 		assert.deepStrictEqual([open.text, open.warnings], ['<VK-b>', [{ code: 'render.unknown_var', params: { line: '1', name: 'VK-b' } }]]);
+	});
+	test('a value too deep for a variable gets the answer of the engine, and the session lives', async () => {
+		for (const levels of [7, 99]) {
+			let value: unknown = '1';
+			for (let i = 0; i < levels; i++) { value = { a: value }; }
+			const refused = await Rejection.data(gateway.text('<VK-a>', { 'VK-a': value } as VariableValues));
+			assert.deepStrictEqual([refused?.code, refused?.params['var']], ['vks.limit', 'VK-a'], String(levels));
+		}
+		assert.strictEqual((await gateway.text('a', {})).text, 'a');
 	});
 	test('writes a file, refuses to overwrite it without its hash, then replaces it', async () => {
 		const to: FileTarget = { workspaceRoot: workspace.root, folder: 'out', fileName: 'B.tsx' };

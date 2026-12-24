@@ -190,7 +190,7 @@ suite('EngineVariablesGateway refusals', () => {
 				for (const [kind, value] of [['record', nest(depth, inner => ({ a: inner }))], ['list', nest(depth, inner => [{ a: inner }])]] as const) {
 					const { engine, variables } = gateway(op, op === 'varsets.apply' ? applied : written);
 					const code = await Rejection.code(send(variables, value));
-					assert.deepStrictEqual([code, engine.received.length], ['client.protocol', 0], `${kind} ${depth}`);
+					assert.deepStrictEqual([code, engine.received.length], ['protocol.parse_error', 0], `${kind} ${depth}`);
 				}
 			}
 		});

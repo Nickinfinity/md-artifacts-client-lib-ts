@@ -24,15 +24,15 @@ suite('MdaClientFactory', () => {
 			const reply = JSON.stringify({ jsonrpc: '2.0', id: 1, result: new EngineFixtures().initializeReply() });
 			const enginePath = folder.write('mda', `#!/bin/sh\necho "$@" > '${folder.root}/args'\nread line\necho '${reply}'\n`, 0o755);
 			const base = { enginePath, searchPath: undefined, platform: process.platform, log: new MemoryLog() } as const;
-			const missing = new MdaClientFactory({ ...base, debug: 'trace', requiredKinds: [{ type: 'Invented', dir: 'Inventions' }] }).create();
+			const missing = new MdaClientFactory({ ...base, debug: 'trace', requiredKinds: ['Invented'] }).create();
 			assert.strictEqual(await Rejection.code(missing.vault.current()), 'client.incompatible');
 			assert.strictEqual(fs.readFileSync(`${folder.root}/args`, 'utf8'), 'serve --debug=trace\n');
 			const windows = new MdaClientFactory({ ...base, platform: 'win32', debug: 'off', requiredKinds: [] }).create();
 			assert.strictEqual(await Rejection.code(windows.vault.current()), 'client.invalid_path');
-			const searched = new MdaClientFactory({ ...base, enginePath: '', searchPath: folder.root, debug: 'off', requiredKinds: [{ type: 'Invented', dir: 'Inventions' }] }).create();
+			const searched = new MdaClientFactory({ ...base, enginePath: '', searchPath: folder.root, debug: 'off', requiredKinds: ['Invented'] }).create();
 			assert.strictEqual(await Rejection.code(searched.vault.current()), 'client.incompatible');
 			assert.strictEqual(fs.readFileSync(`${folder.root}/args`, 'utf8'), 'serve\n');
-			const debugging = new MdaClientFactory({ ...base, debug: 'debug', requiredKinds: [{ type: 'Invented', dir: 'Inventions' }] }).create();
+			const debugging = new MdaClientFactory({ ...base, debug: 'debug', requiredKinds: ['Invented'] }).create();
 			assert.strictEqual(await Rejection.code(debugging.vault.current()), 'client.incompatible');
 			assert.strictEqual(fs.readFileSync(`${folder.root}/args`, 'utf8'), 'serve --debug\n');
 		} finally {

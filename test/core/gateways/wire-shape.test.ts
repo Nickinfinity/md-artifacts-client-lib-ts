@@ -1,10 +1,12 @@
 import * as assert from 'node:assert';
 import { PROPERTY_FIELDS, WireShape } from '../../../src/core/gateways/wire-shape.js';
 const deep = (levels: number): unknown => { let v: unknown = '1'; for (let i = 0; i < levels; i++) { v = { a: v }; } return v; };
+/** Each round adds two levels: the list and its record. */
+const listed = (rounds: number): unknown => { let v: unknown = '1'; for (let i = 0; i < rounds; i++) { v = [{ a: v }]; } return v; };
 suite('WireShape', () => {
 	test('values', () => {
-		const good: unknown[] = ['', 'a', [], ['a'], [{ a: '1' }], { a: ['1'] }, { a: { b: '1' } }, deep(6)];
-		const bad: unknown[] = [undefined, null, 5, true, [5], ['a', { a: '1' }], [['a']], { a: 5 }, [{ a: 5 }], deep(100_000)];
+		const good: unknown[] = ['', 'a', [], ['a'], [{ a: '1' }], { a: ['1'] }, { a: { b: '1' } }, deep(100), listed(50)];
+		const bad: unknown[] = [undefined, null, 5, true, [5], ['a', { a: '1' }], [['a']], { a: 5 }, [{ a: 5 }], deep(101), listed(51), deep(100_000)];
 		assert.deepStrictEqual([good.map(v => WireShape.isValue(v)), bad.map(v => WireShape.isValue(v))], [good.map(() => true), bad.map(() => false)]);
 	});
 	test('records of a wrong field', () => {

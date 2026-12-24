@@ -28,8 +28,8 @@ export interface MdaClientSettings {
 	readonly platform: NodeJS.Platform;
 	/** What the engine writes to the log. `trace` can hold variable values and file content. */
 	readonly debug: 'off' | 'debug' | 'trace';
-	/** Types the engine must have, each with its folder. Without one, every request rejects with `client.incompatible`. */
-	readonly requiredKinds: readonly { readonly type: string; readonly dir: string }[];
+	/** Names of the types the engine must have. Without one of them, every request rejects with `client.incompatible`. */
+	readonly requiredKinds: readonly string[];
 	readonly log: LogSink;
 }
 

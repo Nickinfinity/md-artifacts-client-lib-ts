@@ -1,6 +1,6 @@
 import { EngineRequestError } from '../contracts/request-error.js';
 import { ShapeGuard } from '../shape/shape-guard.js';
-import type { InitializeResult, TypeInfo } from './ops.js';
+import type { InitializeResult, TypeRow } from './ops.js';
 
 /**
  * The protocol a client needs: the same major and at least this minor.
@@ -24,13 +24,13 @@ export const REQUIRED_PROTOCOL: ProtocolRequirement = { major: 2, minMinor: 4 };
 type Header = Readonly<{ protocol: string; engine: string; types?: unknown }>;
 
 /**
- * Accepts or refuses an `initialize` reply, which is untrusted. It owns the reply's shape.
- * Field values are not judged and nothing is repaired.
+ * Accepts or refuses an `initialize` reply, which is untrusted. It owns the shape of the
+ * reply, but for the facts of a type. Field values are not judged and nothing is repaired.
  *
  * Pattern: Specification
  *
  * @example
- * const check = new HandshakeCheck(REQUIRED_PROTOCOL, [{ type: 'Snippet', dir: 'Snippets' }]);
+ * const check = new HandshakeCheck(REQUIRED_PROTOCOL, ['Snippet']);
  * const info = check.accept(reply);
  */
 export class HandshakeCheck {
@@ -38,11 +38,11 @@ export class HandshakeCheck {
 	 * Takes what the client needs.
 	 *
 	 * @param requirement - The major and least minor.
-	 * @param requiredTypes - The type and folder pairs the engine must have.
+	 * @param requiredTypes - The names of the types the engine must have.
 	 * @example
 	 * new HandshakeCheck(REQUIRED_PROTOCOL, []);
 	 */
-	constructor(private readonly requirement: ProtocolRequirement, private readonly requiredTypes: readonly Pick<TypeInfo, 'type' | 'dir'>[]) {}
+	constructor(private readonly requirement: ProtocolRequirement, private readonly requiredTypes: readonly string[]) {}
 
 	/**
 	 * The version to send.
@@ -56,12 +56,12 @@ export class HandshakeCheck {
 	}
 
 	/**
-	 * Judges the reply: shape of `protocol` and `engine`, version, shape of `types`, pairs.
+	 * Judges the reply: shape of `protocol` and `engine`, version, shape of `types`, required types.
 	 *
 	 * @param reply - The engine's `result`, untrusted.
 	 * @returns The same object, typed.
 	 * @throws {EngineRequestError} `client.protocol` for a wrong shape; `client.incompatible` with
-	 * `engine` and `protocol` for a wrong version, or with `missing` for absent pairs.
+	 * `engine` and `protocol` for a wrong version, or with `missing` for absent types.
 	 * @example
 	 * const info = check.accept(reply);
 	 */
@@ -73,7 +73,7 @@ export class HandshakeCheck {
 		if (!this.isResult(reply)) {
 			throw EngineRequestError.client('client.protocol');
 		}
-		this.requirePairs(reply.types);
+		this.requireTypes(reply.types);
 		return reply;
 	}
 
@@ -122,7 +122,8 @@ export class HandshakeCheck {
 	}
 
 	/**
-	 * Says whether every entry of `types` is a `TypeInfo`.
+	 * Says whether every entry of `types` names a type. What else it holds is judged by `KindCatalog`,
+	 * which refuses one type and keeps the others.
 	 *
 	 * @param header - The reply.
 	 * @returns `true` when the whole reply has its shape.
@@ -130,53 +131,18 @@ export class HandshakeCheck {
 	 * this.isResult({ protocol: '2.4', engine: '0.14.0', types: [1] }); // false
 	 */
 	private isResult(header: Header): header is InitializeResult {
-		return ShapeGuard.isListOf(header.types, (entry): entry is TypeInfo => this.isTypeInfo(entry));
+		return ShapeGuard.isListOf(header.types, (entry): entry is TypeRow => ShapeGuard.isRecord(entry) && ShapeGuard.isText(entry['type']));
 	}
 
 	/**
-	 * Says whether an entry has the type of every field of `TypeInfo`.
-	 *
-	 * @param value - One entry of `types`.
-	 * @returns `true` when it has.
-	 * @example
-	 * this.isTypeInfo(1); // false
-	 */
-	private isTypeInfo(value: unknown): value is TypeInfo {
-		return ShapeGuard.isRecord(value)
-			&& ShapeGuard.isText(value['type'])
-			&& ShapeGuard.isText(value['dir'])
-			&& ShapeGuard.isListOf(value['contexts'], ShapeGuard.isText)
-			&& typeof value['defaultEnabled'] === 'boolean'
-			&& typeof value['writesFile'] === 'boolean'
-			&& typeof value['multiBlock'] === 'boolean'
-			&& (value['outputNameKey'] === undefined || ShapeGuard.isText(value['outputNameKey']))
-			&& (value['language'] === undefined || this.isLanguage(value['language']));
-	}
-
-	/**
-	 * Says whether a value is the `language` of a type.
-	 *
-	 * @param value - The field, when present.
-	 * @returns `true` when `mode` and `default` are strings.
-	 * @example
-	 * this.isLanguage('bash'); // false
-	 */
-	private isLanguage(value: unknown): boolean {
-		return ShapeGuard.isRecord(value) && ShapeGuard.isText(value['mode']) && ShapeGuard.isText(value['default']);
-	}
-
-	/**
-	 * Refuses an engine that lacks a required pair. Both fields are compared apart, so no name forges one.
+	 * Refuses an engine that lacks a required type.
 	 *
 	 * @param types - The engine's registry.
 	 * @example
-	 * this.requirePairs([]);
+	 * this.requireTypes([]);
 	 */
-	private requirePairs(types: readonly TypeInfo[]): void {
-		const missing = this.requiredTypes
-			.filter(need => !types.some(have => have.type === need.type && have.dir === need.dir))
-			.map(need => `${need.type}:${need.dir}`)
-			.sort((a, b) => a.localeCompare(b));
+	private requireTypes(types: readonly TypeRow[]): void {
+		const missing = this.requiredTypes.filter(name => !types.some(({ type }) => type === name)).sort((a, b) => a.localeCompare(b));
 		if (missing.length > 0) {
 			throw EngineRequestError.client('client.incompatible', { missing: missing.join(',') });
 		}

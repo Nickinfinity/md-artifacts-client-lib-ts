@@ -11,8 +11,12 @@ export const PROPERTY_FIELDS = ['extension', 'provider', 'model', 'version', 'en
 /** What a read frontmatter and a write model have in common. */
 export type NoteHead = Pick<EngineModel, 'artifactType' | 'title' | 'description' | 'tags' | typeof PROPERTY_FIELDS[number]>;
 
-/** Deepest value accepted. The engine stops at 6; a deeper one would overflow the stack here. */
-const MAX_DEPTH = 32;
+/**
+ * Deepest value accepted. Above the 6 levels the engine allows, so that it answers itself (`vks.limit`,
+ * with the name of the variable). Below the 128 at which its parser gives up on the whole line: that
+ * reply has no id and ends the session.
+ */
+const MAX_DEPTH = 100;
 
 /**
  * Says whether an untrusted value has a wire shape that several adapters read. Field types only: an

@@ -20,7 +20,10 @@ const VAR = { name: 'VK-a', defaultValue: 'd' };
 const row = (type: string, content: 'code' | 'variables') =>
 	({ type, dir: `${type}s`, contexts: ['editor'], defaultEnabled: true, writesFile: false, multiBlock: true, content });
 
-const CATALOG = new KindCatalog([row('Invented', 'code'), row('Holder', 'variables'), row('Variables', 'variables'), row('Snippet', 'code'), row('Template', 'code')]);
+const CATALOG = new KindCatalog([
+	row('Holder', 'variables'), row('Variables', 'variables'),
+	...['Invented', 'Snippet', 'Template', 'Command', 'AIPrompt', 'AIAgentsConfig'].map(type => row(type, 'code')),
+]);
 const kinds = () => Promise.resolve(CATALOG);
 
 /** A full read reply of a type no engine has. */
@@ -109,6 +112,13 @@ suite('EngineArtifactGateway', () => {
 		assert.strictEqual(await Rejection.code(new EngineArtifactGateway(engine, failing).read('Invented/a.md')), 'client.unavailable');
 	});
 
+	test('read refuses a note of a type whose facts are not understood, and never guesses what it holds', async () => {
+		const engine = new FakeEngineClient().on('artifact.read', READ);
+		const refusing = new KindCatalog([{ ...row('Invented', 'variables'), defaultEnabled: 'x' }]);
+		const gateway = new EngineArtifactGateway(engine, () => Promise.resolve(refusing));
+		assert.strictEqual(await Rejection.code(gateway.read('Invented/a.md')), 'client.protocol');
+	});
+
 	test('read without blocks gives one block from the top level', async () => {
 		const reply = { ...READ, frontmatter: { artifactType: 'Invented', language: 'sh' }, blocks: [], vars: [VAR], layout: undefined };
 		assert.deepStrictEqual(await rig('artifact.read', reply).gateway.read('Invented/a.md'), {
@@ -134,7 +144,8 @@ suite('EngineArtifactGateway', () => {
 		const kept = [['yaml VKs', 'VK-a: 1'], ['bash', 'VK-a: 1']];
 		assert.deepStrictEqual(await parts('Holder'), [['', ''], ['', '']]);
 		assert.deepStrictEqual(await parts('Invented'), kept);
-		assert.deepStrictEqual(await parts('Unlisted'), kept);
+		// The engine reads a note only as a type it lists; anything else is not guessed.
+		assert.strictEqual(await Rejection.code(parts('Unlisted')), 'client.unknown_type');
 	});
 
 	test('a conflict is passed on and nothing is sent again', async () => {
@@ -245,9 +256,9 @@ suite('EngineArtifactGateway: hostile drafts', () => {
 		return { codes, sent: engine.received.map(r => (r.params as { model: unknown }).model) };
 	};
 	// Only the count of what was sent: a failed assertion that prints a deep value ends mocha with exit 0.
-	const refused = async (draft: NoteDraft) => {
+	const refused = async (draft: NoteDraft, code = 'client.protocol') => {
 		const { codes, sent } = await write(draft);
-		assert.deepStrictEqual({ codes, sent: sent.length }, { codes: ['client.protocol', 'client.protocol'], sent: 0 });
+		assert.deepStrictEqual({ codes, sent: sent.length }, { codes: [code, code], sent: 0 });
 	};
 
 	test('a property never replaces a field of the draft', async () => {
@@ -261,7 +272,7 @@ suite('EngineArtifactGateway: hostile drafts', () => {
 		const [block] = DRAFT.blocks;
 		for (const wrap of [(v: unknown) => [v], (v: unknown) => ({ a: v }), (v: unknown) => [{ a: v }]]) {
 			await refused({ ...DRAFT, properties: { extension: deep(wrap) } });
-			await refused({ ...DRAFT, blocks: [{ ...block, variables: [{ name: 'VK-a', value: deep(wrap) }] }] });
+			await refused({ ...DRAFT, blocks: [{ ...block, variables: [{ name: 'VK-a', value: deep(wrap) }] }] }, 'protocol.parse_error');
 		}
 	});
 
@@ -322,6 +333,14 @@ suite('EngineArtifactGateway: session', () => {
 		assert.strictEqual((await gateway.read(file)).description, 'patched');
 		return described;
 	};
+
+	test('the deepest value that is sent gets the answer of the engine, in the deepest place of a request', async () => {
+		let value: unknown = '1';
+		for (let i = 0; i < 100; i++) { value = { a: value }; }
+		const [block] = DRAFT.blocks;
+		const draft = { ...DRAFT, type: 'Snippet', properties: {}, blocks: [{ ...block, variables: [{ name: 'VK-a', value }] }] } as NoteDraft;
+		assert.strictEqual(await Rejection.code(gateway.create('Snippets/deep.md', draft)), 'vks.limit');
+	});
 
 	test('a note of code with a field of its type', async () => {
 		const ref = await life('Snippets/one.md', {

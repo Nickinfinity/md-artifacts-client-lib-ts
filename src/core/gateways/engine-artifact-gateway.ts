@@ -44,7 +44,7 @@ export class EngineArtifactGateway implements ArtifactGateway {
 	 * @example
 	 * new EngineArtifactGateway(client, () => mda.kinds());
 	 */
-	constructor(client: EngineClient, private readonly kinds: () => Promise<{ list(): readonly Kind[] }>) {
+	constructor(client: EngineClient, private readonly kinds: () => Promise<{ get(type: string): Kind }>) {
 		this.engine = new ReplyGuard(client, EngineArtifactGateway.shapes);
 	}
 
@@ -58,9 +58,8 @@ export class EngineArtifactGateway implements ArtifactGateway {
 	async read(path: string): Promise<Note> {
 		const reply = await this.engine.request('artifact.read', { path });
 		// The reply cannot say it: a note of code may hold a lone fence of variables, which must stay.
-		const holdsVariables = (await this.kinds()).list()
-			.some(({ type, content }) => type === reply.frontmatter.artifactType && content === 'variables');
-		return EngineArtifactGateway.note(reply, holdsVariables);
+		const { content } = (await this.kinds()).get(reply.frontmatter.artifactType);
+		return EngineArtifactGateway.note(reply, content === 'variables');
 	}
 
 	/** @inheritdoc */
@@ -166,13 +165,15 @@ export class EngineArtifactGateway implements ArtifactGateway {
 	 *
 	 * @param draft - The draft.
 	 * @returns The model.
-	 * @throws {EngineRequestError} `client.protocol` for properties, variables or a layout of another shape.
+	 * @throws {EngineRequestError} `protocol.parse_error` for a variable whose value is too deep, as the
+	 * engine says of such a line, or has another shape; `client.protocol` for properties or a layout of another shape.
 	 * @example
 	 * const model = EngineArtifactGateway.model(draft);
 	 */
 	private static model(draft: NoteDraft): EngineModel {
 		const saved: unknown = draft.layout === undefined ? {} : draft.layout;
-		if (!EngineArtifactGateway.isProperties(draft.properties) || !EngineArtifactGateway.hasValues(draft.blocks) || !EngineArtifactGateway.isSaved(saved)) {
+		if (!EngineArtifactGateway.hasValues(draft.blocks)) { throw new EngineRequestError({ code: 'protocol.parse_error', params: {} }); }
+		if (!EngineArtifactGateway.isProperties(draft.properties) || !EngineArtifactGateway.isSaved(saved)) {
 			throw EngineRequestError.client('client.protocol');
 		}
 		return {

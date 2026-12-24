@@ -76,12 +76,13 @@ export class EngineRenderGateway implements RenderGateway {
 	 *
 	 * @param values - What the caller typed.
 	 * @returns The same values.
-	 * @throws {EngineRequestError} `client.protocol` for another shape or one too deep.
+	 * @throws {EngineRequestError} `protocol.parse_error` for values too deep, as the engine says of such a
+	 * line, or of another shape.
 	 * @example
 	 * EngineRenderGateway.sendable({ 'VK-a': '1' });
 	 */
 	private static sendable(values: VariableValues): VariableValues {
-		if (!WireShape.isValueRecord(values)) { throw EngineRequestError.client('client.protocol'); }
+		if (!WireShape.isValueRecord(values)) { throw new EngineRequestError({ code: 'protocol.parse_error', params: {} }); }
 		return values;
 	}
 

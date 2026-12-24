@@ -3,6 +3,7 @@ import { EngineMdaClient } from '../../../src/core/client/engine-mda-client.js';
 import type { InitializeResult } from '../../../src/core/engine/ops.js';
 import { FakeEngineClient } from '../../../src/testing/fake-engine-client.js';
 import { EngineFixtures } from '../../support/engine-fixtures.js';
+import { Rejection } from '../../support/rejection.js';
 suite('EngineMdaClient', () => {
 	test('kinds asks once, use hands on the decorated engine, life goes to the supervisor', async () => {
 		const requests = new FakeEngineClient().on('config.get', { source: 'none' });
@@ -19,6 +20,18 @@ suite('EngineMdaClient', () => {
 		assert.strictEqual(client.use({ create: port => port }), requests);
 		client.restart(); client.dispose();
 		assert.deepStrictEqual(calls, ['restart', 'dispose']);
+	});
+
+	test('a wrong fact of the handshake is not repaired: that type is refused, the others stay', async () => {
+		const { types, ...head } = new EngineFixtures().initializeReply();
+		const [first, ...rest] = types;
+		for (const wrong of [{ defaultEnabled: 'true' }, { language: null }, { outputNameKey: null }]) {
+			const info: InitializeResult = { ...head, types: [{ ...first, ...wrong }, ...rest] };
+			const client = new EngineMdaClient(new FakeEngineClient(), { info, restart: () => {}, dispose: () => {} });
+			const kinds = await client.kinds();
+			assert.strictEqual(await Rejection.code((async () => kinds.get(first.type))()), 'client.protocol', JSON.stringify(wrong));
+			assert.deepStrictEqual(kinds.list().map(({ type }) => type), rest.map(({ type }) => type));
+		}
 	});
 
 	test('a read asks the catalog of this client what the note holds', async () => {

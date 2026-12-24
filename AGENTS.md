@@ -26,8 +26,8 @@ host code every extension needs.
 in them. Look there before you search the tree or add a class.
 
 **Status:** the engine client, the gateways, `MdaClient` and the features `variables`, `rendering` and
-`indexes` exist. The write flow, the feature `leetcode` and `src/vscode/` arrive next. Trust the tree
-over this file.
+`indexes` exist. The write flow and `src/vscode/` arrive next; the feature `leetcode` comes with the
+cutover of its extension. Trust the tree over this file.
 
 ## Commands
 
@@ -116,7 +116,7 @@ consumer ──▶ contracts (interfaces, domain types) ◀── adapters ─�
   retyped one is breaking.
 - **Every contract states its promise** in its doc comment: what goes in, what comes out, which
   error codes, and what never happens (for example "never throws").
-- **Every contract has a contract suite** in `testing/`, run against the fake and the real engine.
+- **Every contract has a contract suite** in `testing/`, run against the real engine.
 - **Other patterns serve the same end**: Strategy for a port the consumer fills in, Decorator for
   tracing, Template Method for a shared flow, Observer for events, Registry for lookups.
 - One engine major per release: adapters are replaced, never kept side by side.
@@ -175,6 +175,8 @@ function that holds behaviour is a defect, even when it is shorter.
 - **The plan's class map is the design** ([`CREATING_A_PLAN.md`](CREATING_A_PLAN.md) §4.1). An
   interface with one implementation is correct when the map names it as a seam.
 - **KISS and `ponytail` apply only inside a class's body**, never to the design.
+- **No rule of the engine is written again here.** A check guards a shape, a path before its I/O, or our
+  own session; what is right or wrong in a vault, the engine says.
 - **No old format, no old protocol.** No alias, fallback or compatibility path. Stability comes from
   the contracts, not from speaking two protocols.
 

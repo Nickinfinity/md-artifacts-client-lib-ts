@@ -5,7 +5,6 @@ import type { LocateResult } from '../../src/core/engine/binary-locator.js';
 import { EngineSupervisor, MAX_STDERR_CHARS } from '../../src/core/engine/engine-supervisor.js';
 import { HandshakeCheck, REQUIRED_PROTOCOL } from '../../src/core/engine/handshake-check.js';
 import { NodeProcessSpawner } from '../../src/core/engine/node-process-spawner.js';
-import type { TypeInfo } from '../../src/core/engine/ops.js';
 import type { ProcessSpawner } from '../../src/core/engine/process.js';
 import { RetryPolicy } from '../../src/core/engine/retry-policy.js';
 import { FakeEngineProcess, type FakeReply } from '../../src/testing/fake-engine-process.js';
@@ -17,7 +16,7 @@ import { Rejection } from '../support/rejection.js';
 type Setup = (engine: FakeEngineProcess, index: number) => void;
 interface Options {
 	readonly setup?: Setup;
-	readonly types?: readonly Pick<TypeInfo, 'type' | 'dir'>[];
+	readonly types?: readonly string[];
 	readonly handshake?: Parameters<EngineFixtures['initializeReply']>[0];
 	readonly timeoutMs?: number;
 	readonly wake?: (ms: number) => Promise<void>;
@@ -156,11 +155,11 @@ suite('EngineSupervisor', () => {
 		assert.strictEqual(r.engines.length, 2);
 	});
 
-	test('registry pair missing is terminal client.incompatible; no respawn', async () => {
-		const r = rig({ types: [{ type: 'Snippet', dir: 'Snippets' }, { type: 'Snippet', dir: 'Snips' }] });
+	test('required type missing is terminal client.incompatible; no respawn', async () => {
+		const r = rig({ types: ['Snippet', 'Invented'] });
 		const data = await Rejection.data(r.get());
 		assert.strictEqual(data?.code, 'client.incompatible');
-		assert.strictEqual(data.params['missing'], 'Snippet:Snips');
+		assert.strictEqual(data.params['missing'], 'Invented');
 		assert.strictEqual(await r.code(), 'client.incompatible');
 		assert.strictEqual(r.engines.length, 1);
 		assert.strictEqual(r.engines[0].killed, 1);

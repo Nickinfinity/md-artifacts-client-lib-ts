@@ -178,7 +178,5 @@ Names may still change. A class moves up to [What exists](#what-exists) in the c
 
 | Folder | Classes | Will do |
 |---|---|---|
-| `src/core/features/` | `LeetCodeFeature` | The opt-in contract of the LeetCode extension, with its adapter |
 | `src/core/write/` | `GuardedWrite`, `GuardedCreate` | Ask the user when the file changed on disk |
 | `src/vscode/` | `CommandRegistry`, `ErrorPresenter`, `MessageCatalog`, `VaultWatcher`, `WebviewSurface`, `MessageRouter`, `ExtensionApp` | Commands, error texts, file watching, webviews, start-up |
-| `src/testing/` | `FakeMdaClient` | A client in memory, for the tests of a consumer |

@@ -5,11 +5,7 @@ import { EngineFixtures } from '../support/engine-fixtures.js';
 
 suite('HandshakeCheck', () => {
 	const fixtures = new EngineFixtures();
-	const pairs = [
-		{ type: 'Snippet', dir: 'Snippets' },
-		{ type: 'Command', dir: 'Commands' },
-	];
-	const check = new HandshakeCheck(REQUIRED_PROTOCOL, pairs);
+	const check = new HandshakeCheck(REQUIRED_PROTOCOL, ['Snippet', 'Command']);
 
 	const reply = (over: Readonly<Record<string, unknown>> = {}): Record<string, unknown> =>
 		({ ...fixtures.initializeReply(), ...over });
@@ -43,16 +39,13 @@ suite('HandshakeCheck', () => {
 		}
 	});
 
-	test('refuses a wrong type in each field of TypeInfo', () => {
+	test('refuses an entry without a type name, and judges no other field of it', () => {
 		const [first, ...rest] = fixtures.initializeReply().types;
-		const wrong: readonly Readonly<Record<string, unknown>>[] = [
-			{ type: 1 }, { dir: null }, { contexts: [1] }, { contexts: 'editor' }, { defaultEnabled: 'true' },
-			{ writesFile: 0 }, { outputNameKey: 5 }, { multiBlock: undefined },
-			{ language: 'bash' }, { language: null }, { language: { mode: 1, default: '' } }, { language: { mode: 'free' } },
-		];
-		for (const over of wrong) {
-			refuses(reply({ types: [{ ...first, ...over }, ...rest] }), malformed);
+		for (const entry of [null, [], {}, { ...first, type: 1 }]) {
+			refuses(reply({ types: [entry, ...rest] }), malformed);
 		}
+		const value = reply({ types: [{ type: first.type, dir: null, contexts: 'editor', language: 5 }, ...rest] });
+		assert.strictEqual(check.accept(value), value);
 	});
 
 	test('checks the version before the shape of types', () => {
@@ -65,24 +58,18 @@ suite('HandshakeCheck', () => {
 		assert.strictEqual(check.accept(value), value);
 	});
 
-	test('names the missing pair', () => {
+	test('names the missing type', () => {
 		const types = fixtures.initializeReply().types.filter(t => t.type !== 'Command');
-		refuses(reply({ types }), { code: 'client.incompatible', params: { missing: 'Command:Commands' } });
+		refuses(reply({ types }), { code: 'client.incompatible', params: { missing: 'Command' } });
 	});
 
-	test('a known type in another folder is missing', () => {
-		const types = fixtures.initializeReply().types.map(t => t.type === 'Command' ? { ...t, dir: 'Elsewhere' } : t);
-		refuses(reply({ types }), { code: 'client.incompatible', params: { missing: 'Command:Commands' } });
+	test('a required type in another folder is there: folders are the engine\'s', () => {
+		const value = reply({ types: fixtures.initializeReply().types.map(t => t.type === 'Command' ? { ...t, dir: 'Elsewhere' } : t) });
+		assert.strictEqual(check.accept(value), value);
 	});
 
-	test('names every missing pair, sorted', () => {
-		refuses(reply({ types: [] }), { code: 'client.incompatible', params: { missing: 'Command:Commands,Snippet:Snippets' } });
-	});
-
-	test('a colon in a name does not forge a pair', () => {
-		const forger = new HandshakeCheck(REQUIRED_PROTOCOL, [{ type: 'a', dir: 'b:c' }]);
-		const types = [{ ...fixtures.initializeReply().types[0], type: 'a:b', dir: 'c' }];
-		assert.throws(() => forger.accept(reply({ types })), { data: { code: 'client.incompatible', params: { missing: 'a:b:c' } } });
+	test('names every missing type, sorted', () => {
+		refuses(reply({ types: [] }), { code: 'client.incompatible', params: { missing: 'Command,Snippet' } });
 	});
 
 	test('refuses an engine version that could forge a log line', () => {
