@@ -25,9 +25,9 @@ host code every extension needs.
 **Where things are:** [`CODE_MAP.md`](CODE_MAP.md) lists the folders, what they hold and the classes
 in them. Look there before you search the tree or add a class.
 
-**Status:** the engine client, the gateways, `MdaClient` and the features `variables`, `rendering` and
-`indexes` exist. The write flow and `src/vscode/` arrive next; the feature `leetcode` comes with the
-cutover of its extension. Trust the tree over this file.
+**Status:** the engine client, the gateways, `MdaClient`, the guarded writes and the features `variables`,
+`rendering` and `indexes` exist. `src/vscode/` arrives next; the feature `leetcode` comes with the cutover
+of its extension. Trust the tree over this file.
 
 ## Commands
 

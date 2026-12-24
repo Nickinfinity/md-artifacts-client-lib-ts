@@ -46,7 +46,7 @@ export class EngineContractSuite {
 	}
 
 	/**
-	 * Create, read, list, refuse to overwrite, update, refuse a stale write, patch, delete.
+	 * Create, read, list, save unchanged, refuse to overwrite, update, refuse a stale write, patch, delete.
 	 *
 	 * @param kind - The type.
 	 * @example
@@ -64,8 +64,10 @@ export class EngineContractSuite {
 		this.same(first, draft);
 		const listed = (await artifacts.list(kind.type)).notes.find(note => note.path === path);
 		assert.strictEqual(listed?.title, draft.title);
+		// The hash is that of the file's bytes, so an equal one means that no byte changed.
+		assert.deepStrictEqual(await artifacts.update(first.ref, first), first.ref);
 
-		await this.refused(artifacts.create(path, this.draft(kind, 'second')), 'file.exists');
+		await this.refused(artifacts.create(path, this.draft(kind, 'second')), 'file.exists', { path, actual: created.hash });
 		assert.deepStrictEqual(await artifacts.read(path), first);
 
 		const next = { ...this.draft(kind, 'second'), layout: first.layout };
@@ -75,22 +77,22 @@ export class EngineContractSuite {
 		assert.deepStrictEqual(second.ref, updated);
 		this.same(second, next);
 
-		await this.refused(artifacts.update(first.ref, draft), 'file.conflict');
+		await this.refused(artifacts.update(first.ref, draft), 'file.conflict', { path, actual: updated.hash });
 		await this.refused(artifacts.patchDescription(first.ref, 'stale'), 'file.conflict');
 		await this.refused(artifacts.delete(first.ref), 'file.conflict');
 		this.same(await artifacts.read(path), next);
 
 		const coded = kind.content === 'code' ? await this.patchLastBlock(second) : updated;
+		const before = await artifacts.read(path);
 		const described = await artifacts.patchDescription(coded, 'patched');
-		const last = await artifacts.read(path);
-		assert.deepStrictEqual([last.description, last.ref], ['patched', described]);
+		assert.deepStrictEqual(await artifacts.read(path), { ...before, ref: described, description: 'patched' });
 		await artifacts.delete(described);
 		await this.refused(artifacts.read(path), 'path.not_found');
 		assert.ok(!(await artifacts.list(kind.type)).notes.some(note => note.path === path));
 	}
 
 	/**
-	 * Changes the code of the last block, and of no other.
+	 * Changes the code of the last block, and of no other; the old reference then patches nothing.
 	 *
 	 * @param note - The note as read.
 	 * @returns The next reference.
@@ -99,9 +101,11 @@ export class EngineContractSuite {
 	 */
 	private async patchLastBlock({ ref, blocks }: Note): Promise<NoteRef> {
 		const index = blocks.length - 1;
-		const next = await this.client.artifacts.patchCode(ref, 'patched', index === 0 ? undefined : { index, heading: blocks[index].heading });
+		const block = index === 0 ? undefined : { index, heading: blocks[index].heading };
+		const next = await this.client.artifacts.patchCode(ref, 'patched', block);
+		await this.refused(this.client.artifacts.patchCode(ref, 'stale', block), 'file.conflict');
 		const { blocks: after } = await this.client.artifacts.read(ref.path);
-		assert.deepStrictEqual(after, blocks.map((block, at) => at === index ? { ...block, code: 'patched' } : block));
+		assert.deepStrictEqual(after, blocks.map((one, at) => at === index ? { ...one, code: 'patched' } : one));
 		return next;
 	}
 
@@ -117,7 +121,8 @@ export class EngineContractSuite {
 	private draft(kind: Kind, word: string): NoteDraft {
 		const headings = kind.multiBlock ? ['One', 'Two'] : [''];
 		return {
-			type: kind.type, title: TITLE, description: `A ${word} note`, tags: ['contract', word], properties: {},
+			type: kind.type, title: TITLE, description: `A ${word} note`, tags: ['contract', word],
+			properties: kind.outputNameKey === undefined ? {} : { [kind.outputNameKey]: word },
 			blocks: headings.map(heading => this.block(kind, heading, word)),
 		};
 	}
@@ -135,7 +140,7 @@ export class EngineContractSuite {
 	private block(kind: Kind, heading: string, word: string): NoteBlock {
 		return kind.content === 'variables'
 			? { heading, description: '', language: '', code: '', variables: [{ name: 'VK-word', value: word }] }
-			: { heading, description: '', language: kind.language?.default ?? '', code: `${word} ${heading}`.trim(), variables: [] };
+			: { heading, description: '', language: kind.language?.default ?? '', code: `${word} <VK-word> ${heading}`.trim(), variables: [{ name: 'VK-word', value: word }] };
 	}
 
 	/**
@@ -158,10 +163,12 @@ export class EngineContractSuite {
 	 *
 	 * @param call - The request.
 	 * @param code - The code it must reject with.
+	 * @param params - Params it must carry: the ones that this package reads.
 	 * @example
 	 * await this.refused(artifacts.delete(old), 'file.conflict');
 	 */
-	private async refused(call: Promise<unknown>, code: string): Promise<void> {
-		await assert.rejects(call, (error: unknown) => error instanceof EngineRequestError && error.data.code === code);
+	private async refused(call: Promise<unknown>, code: string, params: Readonly<Record<string, string>> = {}): Promise<void> {
+		await assert.rejects(call, (error: unknown) => error instanceof EngineRequestError && error.data.code === code
+			&& Object.entries(params).every(([name, value]) => error.param(name) === value));
 	}
 }

@@ -4,6 +4,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as core from 'md-artifacts-client-lib-ts/core';
 import * as testing from 'md-artifacts-client-lib-ts/testing';
+// A type leaves no trace at run time: a missing one stops the compiler here.
+import type { ConflictPrompt as _P, ErrorReporter as _R, WriteOutcome as _W } from 'md-artifacts-client-lib-ts/core';
 import { DeclarationGraph } from '../support/declaration-graph.js';
 
 suite('entry points', () => {
@@ -11,6 +13,11 @@ suite('entry points', () => {
 		assert.ok(Object.hasOwn(core, 'VaultPath'));
 		assert.ok(Object.hasOwn(testing, 'FakeEngineProcess'));
 		assert.strictEqual(typeof testing.RuleReport, 'function');
+	});
+
+	test('core and testing export these values, and no other', () => {
+		assert.deepStrictEqual(Object.keys(core).sort(), ['EngineRequestError', 'GuardedCreate', 'GuardedWrite', 'KindCatalog', 'LANGUAGE_TABLES', 'LanguageCatalog', 'MdaClientFactory', 'NoteRef', 'VaultPath']);
+		assert.deepStrictEqual(Object.keys(testing).filter(name => /^(?:Fake|Engine)/.test(name)).sort(), ['EngineContractSuite', 'FakeEngineClient', 'FakeEngineProcess']);
 	});
 
 	const features = fs.readdirSync(path.resolve('src/core/features'));

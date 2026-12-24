@@ -38,7 +38,7 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `src/core/features/<name>/` | Opt-in parts, one entry point each | started |
 | `src/core/client/` | `MdaClient` and its factory | done |
 | `src/core/kinds/` | Facts of each artifact type | done |
-| `src/core/write/` | Writes guarded against conflicts | planned |
+| `src/core/write/` | Writes guarded against conflicts | done |
 | `src/vscode/` | VS Code side: commands, webviews, prompts, log, watcher | planned |
 | `src/testing/` | Test doubles that consumers may use | started |
 | `src/testing/rules/` | The design rules, run as tests | done |
@@ -128,6 +128,15 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 |---|---|---|
 | `KindCatalog` | `kind-catalog.ts` | The facts of each artifact type, without naming one |
 
+### `src/core/write/`
+
+| Name | File | Does |
+|---|---|---|
+| `ConflictPrompt` | `conflict-prompt.ts` | Port: asks the user about a changed or existing file |
+| `ErrorReporter` | `error-reporter.ts` | Port: tells the user about an engine error |
+| `GuardedWrite` | `guarded-write.ts` | Runs one write; a conflict is asked about, never sent again |
+| `GuardedCreate` | `guarded-write.ts` | Creates a note, and replaces a file in its way after a yes |
+
 ### `src/core/client/`
 
 | Name | File | Does |
@@ -178,5 +187,4 @@ Names may still change. A class moves up to [What exists](#what-exists) in the c
 
 | Folder | Classes | Will do |
 |---|---|---|
-| `src/core/write/` | `GuardedWrite`, `GuardedCreate` | Ask the user when the file changed on disk |
 | `src/vscode/` | `CommandRegistry`, `ErrorPresenter`, `MessageCatalog`, `VaultWatcher`, `WebviewSurface`, `MessageRouter`, `ExtensionApp` | Commands, error texts, file watching, webviews, start-up |

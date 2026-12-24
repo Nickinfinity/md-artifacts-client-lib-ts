@@ -16,3 +16,6 @@ export { LanguageCatalog } from './language/language-catalog.js';
 export { LANGUAGE_TABLES, type LanguageTables } from './language/language-tables.js';
 export { NoteRef } from './vault/note-ref.js';
 export { VaultPath } from './vault/vault-path.js';
+export type { ConflictPrompt } from './write/conflict-prompt.js';
+export type { ErrorReporter } from './write/error-reporter.js';
+export { GuardedCreate, GuardedWrite, type WriteOutcome } from './write/guarded-write.js';

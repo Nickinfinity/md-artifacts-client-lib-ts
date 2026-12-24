@@ -41,6 +41,7 @@ const DOORS: readonly Door[] = [
 	{ kind: 'string', match: /^(?:node:)?(?:child_process|cluster|process_wrap|spawn_sync)$/, owners: SPAWNER },
 	{ kind: 'string', match: TYPE_NAMES, owners: [] },
 	{ kind: 'string', match: METHODS, owners: ['core/engine/ops.ts', 'core/gateways/', 'core/features/'] },
+	{ kind: 'string', match: 'file.conflict', owners: ['core/write/guarded-write.ts', 'testing/'] },
 ];
 
 suite('architecture', () => {
