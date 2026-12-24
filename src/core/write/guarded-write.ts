@@ -114,7 +114,8 @@ export class GuardedCreate extends GuardedWrite {
 	/**
 	 * Creates the note. When a file is in the way it asks once, then replaces exactly the file the
 	 * engine named, in the state the engine named: one that changed while the user was asked is a
-	 * conflict like any other, not asked about again. Without a hash of that file it never asks.
+	 * conflict like any other, not asked about again. Without a hash of that file, or when the
+	 * engine names another file than the one asked for, it never asks.
 	 *
 	 * @param path - Vault-relative POSIX path.
 	 * @param draft - The content.
@@ -140,13 +141,29 @@ export class GuardedCreate extends GuardedWrite {
 	 *
 	 * @param error - What the create rejected with.
 	 * @param path - The path asked for.
-	 * @returns Its reference, or `undefined` when the error is another one or carries no hash.
+	 * @returns Its reference, or `undefined` when the error is another one, carries no hash or
+	 * names another file than the one asked for.
 	 * @example
 	 * this.fileInTheWay(error, 'Notes/a.md')?.hash;
 	 */
 	private fileInTheWay(error: unknown, path: string): NoteRef | undefined {
 		if (!(error instanceof EngineRequestError) || error.data.code !== 'file.exists') { return undefined; }
 		const hash = error.param('actual');
-		return hash ? new NoteRef(error.param('path') ?? path, hash) : undefined;
+		const named = error.param('path') ?? path;
+		return hash && this.isSameFile(named, path) ? new NoteRef(named, hash) : undefined;
+	}
+
+	/**
+	 * Says whether two paths can be one file: a disk may ignore case and the Unicode form of a name.
+	 * Any other difference is another note, reached through a symbolic link for one.
+	 *
+	 * @param named - The path the engine named.
+	 * @param asked - The path asked for.
+	 * @returns `true` when they differ in nothing else.
+	 * @example
+	 * this.isSameFile('Notes/A.md', 'Notes/a.md'); // true
+	 */
+	private isSameFile(named: string, asked: string): boolean {
+		return named.normalize('NFC').toLowerCase() === asked.normalize('NFC').toLowerCase();
 	}
 }

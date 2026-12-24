@@ -171,6 +171,22 @@ suite('GuardedWrite and GuardedCreate', () => {
 		assert.deepStrictEqual(sent(), ['artifact.create']);
 	});
 
+	test('a file.exists that names another file is reported, never asked about', async () => {
+		for (const path of ['Invented/sub/edit.md', 'Other/edit.md', 'Invented/other.md', '']) {
+			engine = new FakeEngineClient().on('artifact.create', err('file.exists', { path, actual: 'h1' }));
+			const reporter = new RecordingReporter();
+			const made = new GuardedCreate(new EngineArtifactGateway(engine, kinds), prompt, reporter).create(PATH, DRAFT, reload);
+			assert.deepStrictEqual(await made, { written: false }, path);
+			assert.deepStrictEqual([prompt.asked, reporter.codes, sent()], [[], ['file.exists'], ['artifact.create']], path);
+		}
+	});
+
+	test('the same name in another Unicode form is the same file', async () => {
+		engine.on('artifact.create', err('file.exists', { path: 'Invented/e\u0301.md', actual: 'h1' })).on('artifact.update', { path: 'Invented/e\u0301.md', hash: 'h2' });
+		assert.strictEqual((await creation.create('Invented/\u00c9.md', DRAFT)).written, true);
+		assert.strictEqual(params(1).path, 'Invented/e\u0301.md');
+	});
+
 	test('Overwrite updates the file the engine named with its hash and the same model', async () => {
 		engine.on('artifact.create', err('file.exists', { path: 'Invented/Edit.md', actual: 'a6' }))
 			.on('artifact.update', { path: 'Invented/Edit.md', hash: 'h1' });
