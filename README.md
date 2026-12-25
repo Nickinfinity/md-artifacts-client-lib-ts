@@ -16,4 +16,29 @@ The library is built around stable contracts: an extension uses interfaces and d
 adapters inside the package translate them for the engine. A new engine version changes the
 adapters, not the code that imports this package.
 
+## Install
+
+The package is not on npm: an extension installs a tag of this repo, with pnpm.
+
+```json
+"dependencies": {
+  "md-artifacts-client-lib-ts": "git+https://github.com/Nickinfinity/md-artifacts-client-lib-ts.git#v0.1.0"
+}
+```
+
+The package compiles itself during the install, so pnpm refuses it at first and prints a key. Copy that line into
+`pnpm-workspace.yaml` and install again. The key holds the commit, so every new tag needs a new one.
+
+```yaml
+allowBuilds:
+  "md-artifacts-client-lib-ts@https://codeload.github.com/Nickinfinity/md-artifacts-client-lib-ts/tar.gz/<commit>": true
+```
+
+- **Do not link a local folder.** VS Code decides by the path of a file which extension calls it.
+- **Spanish:** copy the entries of `l10n/client.es.json`, and of the file of each feature you use, into the
+  `bundle.l10n.es.json` of the extension. Its `package.json` needs the `l10n` field.
+- **The engine is not included:** `mda` 0.14 (protocol 2.4) must be on the `PATH` or in a setting of the extension.
+
+Changes are in [`CHANGELOG.md`](https://github.com/Nickinfinity/md-artifacts-client-lib-ts/blob/develop/CHANGELOG.md).
+
 See [`AGENTS.md`](AGENTS.md) for the design, the commands and the working rules.

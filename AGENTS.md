@@ -25,10 +25,8 @@ host code every extension needs.
 **Where things are:** [`CODE_MAP.md`](CODE_MAP.md) lists the folders, what they hold and the classes
 in them. Look there before you search the tree or add a class.
 
-**Status:** the engine client, the gateways, `MdaClient`, the guarded writes and the features `variables`,
-`rendering` and `indexes` exist, and `src/vscode/` is complete: errors, prompts, log, watcher, commands, HTML,
-webviews and the start-up. The feature `leetcode` comes with the cutover of its extension.
-Trust the tree over this file.
+**Status:** complete for protocol 2.4; [`CHANGELOG.md`](CHANGELOG.md) says what each version holds. The feature
+`leetcode` comes with the cutover of its extension. Trust the tree over this file.
 
 ## Commands
 
@@ -39,6 +37,9 @@ npm run lint          # eslint on src/; a warning fails
 npm run test:node     # core/ and testing/ suites on plain Node
 npm run test:host     # vscode/ suite in the extension test host
 rm -rf dist && npm test && npx tsc --noEmit   # the gate
+
+# what a consumer gets from one pushed commit or tag; needs the network, opens one VS Code window
+npm run compile && npm run check:consumer -- "git+https://github.com/Nickinfinity/md-artifacts-client-lib-ts.git#<commit or tag>"
 ```
 
 `rm -rf dist` is required: `tsc` leaves the output of deleted tests behind. The gate
@@ -151,7 +152,11 @@ feature/<slug>  ──PR──▶  develop  ──PR──▶  main
 
 - One commit per wave, ticket ids leading the subject when the plan has tickets.
 - Never mention AI in a commit message or PR: no trailers, footers or wording.
-- Consumers install a pinned tag. Tag only after a green gate on `develop`, and never move a tag.
+- Consumers install a pinned tag. Tag only after a green gate on `develop`, and never move a tag: a wrong one gets
+  a new patch version.
+- **A release**, in this order: the version in `package.json` with its section in `CHANGELOG.md` → gate → push →
+  `check:consumer` on the commit → PR to `develop`, merged with a merge commit → gate on `develop` → annotated tag
+  `vMAJOR.MINOR.PATCH`, on the user's word → `check:consumer` on the tag → PR from `develop` to `main`.
 - A breaking change to an exported name bumps the major version (the minor while on `0.x`).
 - This repo is a git submodule of `Dexsys`, at
   `Extensions_Plugins/MDArtifacts/md-artifacts-client-lib-ts`.

@@ -51,6 +51,7 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `src/testing/rules/` | The design rules, run as tests | done |
 | `test/` | Suites, in the same folders as `src/` | — |
 | `test/support/` | Helpers of this repo's own tests | — |
+| `test/consumer/` | The check of what a consumer gets from a commit or a tag | — |
 | `test/fixtures/engine/` | Replies recorded from the engine | — |
 
 ## What exists
