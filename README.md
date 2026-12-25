@@ -5,8 +5,11 @@ and the host code the extensions have in common.
 
 | Entry point | Holds |
 |---|---|
-| `md-artifacts-client-lib-ts/core` | Engine client, on plain Node (not written yet) |
-| `md-artifacts-client-lib-ts/vscode` | VS Code adapters (not written yet) |
+| `md-artifacts-client-lib-ts/core` | Engine client, on plain Node |
+| `md-artifacts-client-lib-ts/features/<name>` | One opt-in feature: `variables`, `rendering` or `indexes` |
+| `md-artifacts-client-lib-ts/vscode` | VS Code adapters; webviews are not written yet |
+| `md-artifacts-client-lib-ts/vscode/messages/<name>` | The error texts of one feature |
+| `md-artifacts-client-lib-ts/l10n/<name>.es.json` | Spanish texts, for the extension to merge into its own bundle |
 | `md-artifacts-client-lib-ts/testing` | Design rules as tests; needs `typescript` 6 |
 
 The library is built around stable contracts: an extension uses interfaces and domain types, and

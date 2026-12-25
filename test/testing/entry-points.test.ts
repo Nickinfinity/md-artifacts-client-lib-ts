@@ -16,7 +16,7 @@ suite('entry points', () => {
 	});
 
 	test('core and testing export these values, and no other', () => {
-		assert.deepStrictEqual(Object.keys(core).sort(), ['EngineRequestError', 'GuardedCreate', 'GuardedWrite', 'KindCatalog', 'LANGUAGE_TABLES', 'LanguageCatalog', 'MdaClientFactory', 'NoteRef', 'VaultPath']);
+		assert.deepStrictEqual(Object.keys(core).sort(), ['EngineRequestError', 'GuardedCreate', 'GuardedWrite', 'KindCatalog', 'LANGUAGE_TABLES', 'LanguageCatalog', 'MdaClientFactory', 'NoteRef', 'SessionVault', 'VaultPath']);
 		assert.deepStrictEqual(Object.keys(testing).filter(name => /^(?:Fake|Engine)/.test(name)).sort(), ['EngineContractSuite', 'FakeEngineClient', 'FakeEngineProcess']);
 	});
 
@@ -37,12 +37,21 @@ suite('entry points', () => {
 		assert.deepStrictEqual(files.filter(file => file.includes(path.join('core', 'features'))), []);
 	});
 
+	// Resolved only: loading a table needs the host.
+	test('each message table and each l10n file resolves by package name', () => {
+		const tables = fs.readdirSync(path.resolve('src/vscode/messages')).map(file => `vscode/messages/${path.basename(file, '.ts')}`);
+		const texts = fs.readdirSync(path.resolve('l10n')).map(file => `l10n/${file}`);
+		assert.strictEqual(tables.length, texts.length);
+		for (const name of [...tables, ...texts]) { assert.ok(fs.existsSync(require.resolve(`md-artifacts-client-lib-ts/${name}`)), name); }
+	});
+
 	// `testing/` is left out: it shows the wire on purpose.
 	test('no wire type is reachable from core or vscode', () => {
 		const graph = new DeclarationGraph(path.resolve('dist/src'));
 		const fromCore = graph.reachedFrom('core/index.d.ts');
 		assert.ok(fromCore.includes('core/contracts/request-error.d.ts'));
-		const reached = [...fromCore, ...graph.reachedFrom('vscode/index.d.ts')];
+		const tables = fs.readdirSync(path.resolve('src/vscode/messages')).map(file => `vscode/messages/${path.basename(file, '.ts')}.d.ts`);
+		const reached = [...fromCore, ...['vscode/index.d.ts', ...tables].flatMap(file => graph.reachedFrom(file))];
 		assert.deepStrictEqual(reached.filter(file => /^core\/(?:engine|gateways|shape)\//.test(file)), []);
 	});
 });

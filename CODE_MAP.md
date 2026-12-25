@@ -21,6 +21,9 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | handle a path inside the vault | `VaultPath` |
 | check an untrusted value | `ShapeGuard` |
 | map a fence, language id or file extension | `LanguageCatalog` |
+| show an engine error, or change its text | `ErrorPresenter`, `MessageCatalog`, `src/vscode/messages/` |
+| put untrusted text into HTML or a script | `Html` |
+| put untrusted text into a message | `DisplayText` |
 | test an adapter without the engine | `FakeEngineClient` |
 | test the session without the engine | `FakeEngineProcess` |
 | add a design rule | a `SourceRule` in `src/testing/rules/` |
@@ -39,7 +42,8 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `src/core/client/` | `MdaClient` and its factory | done |
 | `src/core/kinds/` | Facts of each artifact type | done |
 | `src/core/write/` | Writes guarded against conflicts | done |
-| `src/vscode/` | VS Code side: commands, webviews, prompts, log, watcher | planned |
+| `src/vscode/` | VS Code side: commands, webviews, prompts, log, watcher | started |
+| `l10n/` | The Spanish texts, one file per message table | done |
 | `src/testing/` | Test doubles that consumers may use | started |
 | `src/testing/rules/` | The design rules, run as tests | done |
 | `test/` | Suites, in the same folders as `src/` | — |
@@ -66,6 +70,7 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 |---|---|---|
 | `VaultPath` | `vault-path.ts` | A path contained in its vault |
 | `NoteRef` | `note-ref.ts` | A note in the state last read: its path and hash |
+| `SessionVault` | `session-vault.ts` | Which vault this window works on, and who wants to know |
 
 ### `src/core/language/`
 
@@ -181,10 +186,31 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `PatternDocRule` | `pattern-doc-rule.ts` | Asks for a `Pattern:` line on each class and interface |
 | `DocCommentRule` | `doc-comment-rule.ts` | Asks for a complete doc comment |
 
+### `src/vscode/`
+
+| Name | File | Does |
+|---|---|---|
+| `CommandRegistry` | `command-registry.ts` | Registers the commands and reports their engine errors |
+| `DisplayText` | `display-text.ts` | Untrusted text made fit for one line of a message; internal |
+| `ErrorPresenter` | `error-presenter.ts` | Shows an engine error with its hint or Restart |
+| `Html` | `html.ts` | Escapes text and script strings; style links and nonces |
+| `MessageCatalog` | `message-catalog.ts` | Finds the text of an engine code |
+| `ModalConflictPrompt` | `modal-conflict-prompt.ts` | Asks about a changed or existing file |
+| `OutputChannelLog` | `output-channel-log.ts` | Writes log lines to one output channel |
+| `ConfirmPrompt` | `ports.ts` | Port: asks one modal question |
+| `Notifier` | `ports.ts` | Port: shows a message with actions |
+| `UserCommand` | `ports.ts` | Port: one command of an extension |
+| `VaultWatcher` | `vault-watcher.ts` | Tells that notes of the vault changed |
+| `VsConfirmPrompt` | `vs-confirm-prompt.ts` | A modal dialog of VS Code |
+| `VsNotifier` | `vs-notifier.ts` | Messages of VS Code, without links |
+| `WebviewScripts` | `webview-scripts.ts` | Script parts that webviews share |
+
+The texts are tables in `src/vscode/messages/`, one per feature; their Spanish is in `l10n/`.
+
 ## What comes next
 
 Names may still change. A class moves up to [What exists](#what-exists) in the commit that lands it.
 
 | Folder | Classes | Will do |
 |---|---|---|
-| `src/vscode/` | `CommandRegistry`, `ErrorPresenter`, `MessageCatalog`, `VaultWatcher`, `WebviewSurface`, `MessageRouter`, `ExtensionApp` | Commands, error texts, file watching, webviews, start-up |
+| `src/vscode/` | `WebviewSurface`, `MessageRouter`, `ExtensionApp` | Webviews, start-up |

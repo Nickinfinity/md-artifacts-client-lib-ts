@@ -7,6 +7,8 @@
     "./core": { "types": "./dist/src/core/index.d.ts", "default": "./dist/src/core/index.js" },
     "./features/*": { "types": "./dist/src/core/features/*/index.d.ts", "default": "./dist/src/core/features/*/index.js" },
     "./vscode": { "types": "./dist/src/vscode/index.d.ts", "default": "./dist/src/vscode/index.js" },
+    "./vscode/messages/*": { "types": "./dist/src/vscode/messages/*.d.ts", "default": "./dist/src/vscode/messages/*.js" },
+    "./l10n/*": "./l10n/*",
     "./testing": { "types": "./dist/src/testing/index.d.ts", "default": "./dist/src/testing/index.js" }
   },
   "files": ["dist/src", "l10n"],

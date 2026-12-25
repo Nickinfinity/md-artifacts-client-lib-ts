@@ -1,0 +1,9 @@
+{
+  "An untitled sub-set cannot have a description.": "Un subconjunto sin título no puede tener descripción.",
+  "Invalid sub-set heading: {0}": "Encabezado de subconjunto no válido: {0}",
+  "Invalid title.": "Título no válido.",
+  "Invalid variable name: {0}": "Nombre de variable no válido: {0}",
+  "Sub-set already exists: {0}": "El subconjunto ya existe: {0}",
+  "Variable already exists: {0}": "La variable ya existe: {0}",
+  "Variable not found: {0}": "Variable no encontrada: {0}"
+}

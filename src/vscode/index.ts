@@ -1,1 +1,12 @@
-export {};
+export { CommandRegistry } from './command-registry.js';
+export { ErrorPresenter } from './error-presenter.js';
+export { Html } from './html.js';
+export { MessageCatalog, type MessageTable, type MessageText } from './message-catalog.js';
+export { CLIENT_MESSAGES } from './messages/client.js';
+export { ModalConflictPrompt } from './modal-conflict-prompt.js';
+export { OutputChannelLog } from './output-channel-log.js';
+export type { ConfirmPrompt, ConfirmQuestion, Notifier, UserCommand } from './ports.js';
+export { VaultWatcher } from './vault-watcher.js';
+export { VsConfirmPrompt } from './vs-confirm-prompt.js';
+export { VsNotifier } from './vs-notifier.js';
+export { WebviewScripts } from './webview-scripts.js';

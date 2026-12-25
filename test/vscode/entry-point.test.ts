@@ -7,4 +7,12 @@ suite('vscode entry point', () => {
 		assert.ok(host);
 		assert.ok(vscode.version);
 	});
+
+	// Here and not in `entry-points.test.ts`: `./vscode` cannot load on plain Node.
+	test('exports these values, and no other', () => {
+		assert.deepStrictEqual(Object.keys(host).sort(), [
+			'CLIENT_MESSAGES', 'CommandRegistry', 'ErrorPresenter', 'Html', 'MessageCatalog', 'ModalConflictPrompt',
+			'OutputChannelLog', 'VaultWatcher', 'VsConfirmPrompt', 'VsNotifier', 'WebviewScripts',
+		]);
+	});
 });
