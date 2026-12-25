@@ -1,0 +1,4 @@
+{
+  "Index limit exceeded: {0} (max {1}).": "Se superó el límite del índice: {0} (máximo {1}).",
+  "Not an index artifact: {0}": "No es un artefacto índice: {0}"
+}

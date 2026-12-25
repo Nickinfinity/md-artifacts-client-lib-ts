@@ -1,0 +1,11 @@
+{
+  "Line {0}: cannot join records for {1}.": "Línea {0}: no se pueden unir registros para {1}.",
+  "Line {0}: end tag without a start for {1}.": "Línea {0}: etiqueta de cierre sin apertura para {1}.",
+  "Line {0}: nothing to join for {1}.": "Línea {0}: no hay nada que unir para {1}.",
+  "Line {0}: unknown variable {1}": "Línea {0}: variable desconocida {1}",
+  "Line {0}: unterminated block for {1}.": "Línea {0}: bloque sin cerrar para {1}.",
+  "Line {0}: {1} is nested in itself.": "Línea {0}: {1} está anidado en sí mismo.",
+  "Line {0}: {1} is not a list.": "Línea {0}: {1} no es una lista.",
+  "Line {0}: {1} is not a single value.": "Línea {0}: {1} no es un valor único.",
+  "Render limit exceeded: {0} (max {1}).": "Se superó el límite de renderizado: {0} (máximo {1})."
+}
