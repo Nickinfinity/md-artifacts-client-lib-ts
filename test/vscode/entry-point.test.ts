@@ -11,8 +11,9 @@ suite('vscode entry point', () => {
 	// Here and not in `entry-points.test.ts`: `./vscode` cannot load on plain Node.
 	test('exports these values, and no other', () => {
 		assert.deepStrictEqual(Object.keys(host).sort(), [
-			'CLIENT_MESSAGES', 'CommandRegistry', 'ErrorPresenter', 'Html', 'MessageCatalog', 'ModalConflictPrompt',
-			'OutputChannelLog', 'VaultWatcher', 'VsConfirmPrompt', 'VsNotifier', 'WebviewScripts',
+			'CLIENT_MESSAGES', 'CommandRegistry', 'ErrorPresenter', 'ExtensionApp', 'Html', 'MessageCatalog', 'MessageRouter',
+			'ModalConflictPrompt', 'OutputChannelLog', 'VaultWatcher', 'VsConfirmPrompt', 'VsNotifier', 'WebviewChannel',
+			'WebviewScripts', 'WebviewSurface',
 		]);
 	});
 });

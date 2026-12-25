@@ -22,6 +22,9 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | check an untrusted value | `ShapeGuard` |
 | map a fence, language id or file extension | `LanguageCatalog` |
 | show an engine error, or change its text | `ErrorPresenter`, `MessageCatalog`, `src/vscode/messages/` |
+| show a page in a panel or a view | `WebviewSurface`, `HtmlView` |
+| handle a message of a page | `MessageHandler`, `MessageRouter` |
+| start an extension | `ExtensionApp` |
 | put untrusted text into HTML or a script | `Html` |
 | put untrusted text into a message | `DisplayText` |
 | test an adapter without the engine | `FakeEngineClient` |
@@ -42,7 +45,7 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `src/core/client/` | `MdaClient` and its factory | done |
 | `src/core/kinds/` | Facts of each artifact type | done |
 | `src/core/write/` | Writes guarded against conflicts | done |
-| `src/vscode/` | VS Code side: commands, webviews, prompts, log, watcher | started |
+| `src/vscode/` | VS Code side: commands, webviews, prompts, log, watcher | done |
 | `l10n/` | The Spanish texts, one file per message table | done |
 | `src/testing/` | Test doubles that consumers may use | started |
 | `src/testing/rules/` | The design rules, run as tests | done |
@@ -193,8 +196,12 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `CommandRegistry` | `command-registry.ts` | Registers the commands and reports their engine errors |
 | `DisplayText` | `display-text.ts` | Untrusted text made fit for one line of a message; internal |
 | `ErrorPresenter` | `error-presenter.ts` | Shows an engine error with its hint or Restart |
+| `ExtensionApp` | `extension-app.ts` | The life of an extension: build, register, start, dispose |
+| `HtmlView` | `html-view.ts` | Writes one page or a part of one |
 | `Html` | `html.ts` | Escapes text and script strings; style links and nonces |
 | `MessageCatalog` | `message-catalog.ts` | Finds the text of an engine code |
+| `MessageHandler` | `message-handler.ts` | Handles one kind of message from a page |
+| `MessageRouter` | `message-router.ts` | Checks what a page sends and finds its handler |
 | `ModalConflictPrompt` | `modal-conflict-prompt.ts` | Asks about a changed or existing file |
 | `OutputChannelLog` | `output-channel-log.ts` | Writes log lines to one output channel |
 | `ConfirmPrompt` | `ports.ts` | Port: asks one modal question |
@@ -203,7 +210,9 @@ missing here, or a row whose class is gone, fails the gate. Data types and const
 | `VaultWatcher` | `vault-watcher.ts` | Tells that notes of the vault changed |
 | `VsConfirmPrompt` | `vs-confirm-prompt.ts` | A modal dialog of VS Code |
 | `VsNotifier` | `vs-notifier.ts` | Messages of VS Code, without links |
+| `WebviewChannel` | `webview-channel.ts` | Sends to a page, and waits while it is hidden |
 | `WebviewScripts` | `webview-scripts.ts` | Script parts that webviews share |
+| `WebviewSurface` | `webview-surface.ts` | One screen in a panel or a view; the only writer of its page |
 
 The texts are tables in `src/vscode/messages/`, one per feature; their Spanish is in `l10n/`.
 
@@ -213,4 +222,4 @@ Names may still change. A class moves up to [What exists](#what-exists) in the c
 
 | Folder | Classes | Will do |
 |---|---|---|
-| `src/vscode/` | `WebviewSurface`, `MessageRouter`, `ExtensionApp` | Webviews, start-up |
+| `src/core/features/leetcode/` | `LeetCodeGateway`, `EngineLeetCodeGateway`, `LeetCodeFeature` | Comes with the cutover of the LeetCode extension |

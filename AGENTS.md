@@ -26,8 +26,8 @@ host code every extension needs.
 in them. Look there before you search the tree or add a class.
 
 **Status:** the engine client, the gateways, `MdaClient`, the guarded writes and the features `variables`,
-`rendering` and `indexes` exist, and in `src/vscode/` the errors, prompts, log, watcher, commands and HTML.
-Webviews and the start-up arrive next; the feature `leetcode` comes with the cutover of its extension.
+`rendering` and `indexes` exist, and `src/vscode/` is complete: errors, prompts, log, watcher, commands, HTML,
+webviews and the start-up. The feature `leetcode` comes with the cutover of its extension.
 Trust the tree over this file.
 
 ## Commands
