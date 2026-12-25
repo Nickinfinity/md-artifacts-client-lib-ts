@@ -1,0 +1,14 @@
+{
+  "expect": {
+    "configDir": "$CONFIG",
+    "defaultError": {
+      "code": "vault.unavailable",
+      "params": {
+        "path": "$MISSING"
+      }
+    },
+    "source": "none"
+  },
+  "machine_config": "default = \"$MISSING\"\nvaults = [\"$MISSING\"]\n",
+  "vault_flag": false
+}

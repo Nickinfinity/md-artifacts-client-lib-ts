@@ -1,0 +1,19 @@
+{
+  "expect": {
+    "default": "$VAULT",
+    "vaults": [
+      {
+        "available": true,
+        "path": "$VAULT"
+      },
+      {
+        "available": false,
+        "path": "$MISSING"
+      }
+    ]
+  },
+  "machine_config": "default = \"$VAULT\"\nvaults = [\"$VAULT\", \"$MISSING\"]\n",
+  "params": {},
+  "vault": "vault",
+  "vault_flag": false
+}

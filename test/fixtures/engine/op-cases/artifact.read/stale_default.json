@@ -1,0 +1,12 @@
+{
+  "expect_error": "vault.unavailable",
+  "expect_error_params": {
+    "path": "$MISSING"
+  },
+  "machine_config": "default = \"$MISSING\"\nvaults = [\"$MISSING\"]\n",
+  "params": {
+    "path": "Snippets/hello.md"
+  },
+  "vault": "vault",
+  "vault_flag": false
+}
