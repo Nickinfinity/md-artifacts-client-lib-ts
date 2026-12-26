@@ -1,12 +1,13 @@
 {
   "name": "md-artifacts-client-lib-ts",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "commonjs",
   "exports": {
     "./core": { "types": "./dist/src/core/index.d.ts", "default": "./dist/src/core/index.js" },
     "./features/*": { "types": "./dist/src/core/features/*/index.d.ts", "default": "./dist/src/core/features/*/index.js" },
     "./vscode": { "types": "./dist/src/vscode/index.d.ts", "default": "./dist/src/vscode/index.js" },
+    "./html": { "types": "./dist/src/vscode/html.d.ts", "default": "./dist/src/vscode/html.js" },
     "./vscode/messages/*": { "types": "./dist/src/vscode/messages/*.d.ts", "default": "./dist/src/vscode/messages/*.js" },
     "./l10n/*": "./l10n/*",
     "./testing": { "types": "./dist/src/testing/index.d.ts", "default": "./dist/src/testing/index.js" }

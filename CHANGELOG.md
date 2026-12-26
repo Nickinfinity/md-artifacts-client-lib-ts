@@ -3,6 +3,10 @@
 Versions follow [Semantic Versioning](https://semver.org). While on `0.x`, a breaking change raises the minor version.
 Each version is a git tag `vMAJOR.MINOR.PATCH`.
 
+## 0.1.1
+
+- **`./html`:** new entry point for `Html` alone. It loads on plain Node; `./vscode` still exports the same class.
+
 ## 0.1.0
 
 First release, for engine protocol 2.4 (`mda` 0.14).
