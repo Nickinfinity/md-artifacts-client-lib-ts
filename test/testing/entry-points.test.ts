@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as core from 'md-artifacts-client-lib-ts/core';
+import * as html from 'md-artifacts-client-lib-ts/html';
 import * as testing from 'md-artifacts-client-lib-ts/testing';
 // A type leaves no trace at run time: a missing one stops the compiler here.
 import type { ConflictPrompt as _P, ErrorReporter as _R, WriteOutcome as _W } from 'md-artifacts-client-lib-ts/core';
@@ -18,6 +19,13 @@ suite('entry points', () => {
 	test('core and testing export these values, and no other', () => {
 		assert.deepStrictEqual(Object.keys(core).sort(), ['EngineRequestError', 'GuardedCreate', 'GuardedWrite', 'KindCatalog', 'LANGUAGE_TABLES', 'LanguageCatalog', 'MdaClientFactory', 'NoteRef', 'SessionVault', 'VaultPath']);
 		assert.deepStrictEqual(Object.keys(testing).filter(name => /^(?:Fake|Engine)/.test(name)).sort(), ['EngineContractSuite', 'FakeEngineClient', 'FakeEngineProcess']);
+	});
+
+	// Page parts are built in Node tests and in scripts too, where `vscode` cannot be loaded.
+	test('html loads on plain Node and gives the class of the vscode entry point', () => {
+		assert.deepStrictEqual(Object.keys(html), ['Html']);
+		assert.strictEqual(new html.Html().escape('<b>'), '&lt;b&gt;');
+		assert.strictEqual(require.resolve('md-artifacts-client-lib-ts/html'), path.resolve('dist/src/vscode/html.js'));
 	});
 
 	const features = fs.readdirSync(path.resolve('src/core/features'));
