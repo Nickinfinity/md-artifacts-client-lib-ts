@@ -78,6 +78,7 @@ consumer ──▶ MdaClient
 |---|---|---|---|
 | shared client, `src/core/language/`, `src/core/write/` | `./core` | yes | yes |
 | host code | `./vscode` | yes | yes |
+| `Html` without `vscode` | `./html` | no | yes |
 | features `variables`, `rendering`, `indexes` | `./features/<name>` | yes | no |
 | feature `leetcode` | `./features/leetcode` | no | yes |
 | error texts of one feature | `./vscode/messages/<name>` | its own | its own |
